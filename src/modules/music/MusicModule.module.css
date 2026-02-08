@@ -1,0 +1,55 @@
+﻿.musicModule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nowPlaying {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(39, 79, 175, 0.45), rgba(16, 25, 49, 0.8));
+  border: 1px solid rgba(103, 148, 255, 0.25);
+  padding: 14px;
+}
+
+.label {
+  color: #adc0f9;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.trackList {
+  display: grid;
+  gap: 8px;
+}
+
+.trackButton,
+.trackActive {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef2ff;
+  text-align: left;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.trackActive {
+  border-color: rgba(126, 161, 255, 0.9);
+  background: rgba(92, 130, 242, 0.18);
+}
+
+.toggleMute {
+  margin-top: auto;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f4f7ff;
+  padding: 10px;
+  cursor: pointer;
+}

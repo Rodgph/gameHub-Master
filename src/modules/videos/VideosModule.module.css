@@ -1,0 +1,51 @@
+﻿.videosModule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, #0f1828, #1f3566 48%, #351d52 100%);
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-size: 0.7rem;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(241, 72, 88, 0.9);
+  color: #fff;
+}
+
+.videoList {
+  display: grid;
+  gap: 6px;
+}
+
+.videoButton,
+.videoActive {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f2f6ff;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.videoActive {
+  border-color: rgba(153, 180, 255, 0.8);
+  background: rgba(95, 126, 219, 0.22);
+}

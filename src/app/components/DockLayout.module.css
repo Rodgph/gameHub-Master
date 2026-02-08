@@ -1,0 +1,340 @@
+.dockRoot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.dockRootHighlighted {
+  box-shadow: inset 0 0 0 1px rgba(112, 166, 255, 0.55);
+}
+
+.layoutTree {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.layoutSplit {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+
+.layoutSplitRow {
+  flex-direction: row;
+}
+
+.layoutSplitCol {
+  flex-direction: column;
+}
+
+.layoutBranch {
+  position: relative;
+  display: flex;
+  flex-basis: 0;
+  min-height: 0;
+  min-width: 0;
+}
+
+.layoutLeaf {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(8, 15, 28, 0.55);
+}
+
+.layoutLeafOccupied {
+  border: 1px solid rgba(118, 144, 196, 0.18);
+}
+
+.layoutLeafEmpty {
+  border: 1px dashed rgba(119, 156, 224, 0.35);
+  background: rgba(11, 20, 36, 0.38);
+}
+
+.leafDropTarget {
+  box-shadow: inset 0 0 0 1px rgba(130, 181, 255, 0.92);
+}
+
+.emptyLeafHint {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: 16px;
+  color: #9db6e4;
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.moduleCard {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.moduleDragHandle {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 18;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(132, 176, 255, 0.42);
+  background: rgba(20, 36, 65, 0.86);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.moduleDragHandle:hover {
+  border-color: rgba(157, 203, 255, 0.74);
+  background: rgba(25, 48, 88, 0.95);
+}
+
+.moduleDragHandle:active {
+  cursor: grabbing;
+}
+
+.moduleDragHandleGrip {
+  width: 13px;
+  height: 13px;
+  background-image:
+    radial-gradient(circle at 20% 20%, #bfd8ff 1.35px, transparent 1.35px),
+    radial-gradient(circle at 80% 20%, #bfd8ff 1.35px, transparent 1.35px),
+    radial-gradient(circle at 20% 80%, #bfd8ff 1.35px, transparent 1.35px),
+    radial-gradient(circle at 80% 80%, #bfd8ff 1.35px, transparent 1.35px);
+}
+
+.splitHandle {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  touch-action: none;
+  z-index: 12;
+}
+
+.splitHandleRow {
+  width: 10px;
+  min-width: 10px;
+  cursor: col-resize;
+}
+
+.splitHandleCol {
+  height: 10px;
+  min-height: 10px;
+  cursor: row-resize;
+}
+
+.splitHandleGrip {
+  border-radius: 999px;
+  background: rgba(115, 162, 245, 0.36);
+}
+
+.splitHandleRow .splitHandleGrip {
+  width: 4px;
+  height: 52px;
+}
+
+.splitHandleCol .splitHandleGrip {
+  width: 52px;
+  height: 4px;
+}
+
+.splitHandle:hover .splitHandleGrip,
+.splitHandleActive .splitHandleGrip {
+  background: rgba(140, 196, 255, 0.94);
+}
+
+.layoutDockOverlay {
+  position: absolute;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 185, 255, 0.92);
+  background: rgba(54, 115, 206, 0.26);
+  pointer-events: none;
+  z-index: 22;
+}
+
+.layoutDockOverlayLeft,
+:global(.layout-dock-overlay--left) {
+  inset: 0 70% 0 0;
+}
+
+.layoutDockOverlayRight,
+:global(.layout-dock-overlay--right) {
+  inset: 0 0 0 70%;
+}
+
+.layoutDockOverlayTop,
+:global(.layout-dock-overlay--top) {
+  inset: 0 0 70% 0;
+}
+
+.layoutDockOverlayBottom,
+:global(.layout-dock-overlay--bottom) {
+  inset: 70% 0 0 0;
+}
+
+.layoutDockOverlayCenter,
+:global(.layout-dock-overlay--center) {
+  inset: 10%;
+}
+
+.chatCard,
+.musicCard,
+.panelCard,
+.liveCard,
+.pipCard,
+.favoriteCard {
+  min-width: min(360px, 100%);
+}
+
+.favoriteCard {
+  min-height: 280px;
+}
+
+.navCard {
+  width: 50px;
+  min-width: 50px;
+  max-width: 50px;
+  overflow: visible;
+}
+
+.compactRestoreHint {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 171, 255, 0.38);
+  background: rgba(11, 20, 37, 0.82);
+  color: #dbe9ff;
+  pointer-events: none;
+  transform: translateY(-1px);
+  opacity: 0.84;
+}
+
+.compactRestoreHint strong {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.compactRestoreHint span {
+  font-size: 0.64rem;
+  color: #afc8f2;
+}
+
+.compactRestoreHintActive {
+  border-color: rgba(145, 203, 255, 0.92);
+  background: rgba(15, 34, 65, 0.9);
+  opacity: 1;
+}
+
+.dragOverlay {
+  position: fixed;
+  z-index: 1400;
+  pointer-events: none;
+  border-radius: 12px;
+  border: 1px solid rgba(159, 193, 255, 0.84);
+  background: rgba(19, 31, 57, 0.9);
+  padding: 10px 12px;
+  color: #eff4ff;
+  font-size: 0.84rem;
+  box-shadow: 0 12px 20px rgba(2, 4, 8, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.dragOverlayModule {
+  width: 300px;
+  max-width: 300px;
+}
+
+.dragOverlayPreview {
+  border-color: rgba(111, 188, 255, 0.96);
+  background: rgba(17, 41, 76, 0.95);
+}
+
+:global(body.layout-dragging) {
+  user-select: none;
+}
+
+:global(body.layout-dragging *),
+:global(body.layout-dragging .moduleDragHandle) {
+  cursor: grabbing !important;
+}
+
+:global(body.resize-dragging) {
+  user-select: none;
+}
+
+:global(body.resize-dragging-x),
+:global(body.resize-dragging-x *) {
+  cursor: col-resize !important;
+}
+
+:global(body.resize-dragging-y),
+:global(body.resize-dragging-y *) {
+  cursor: row-resize !important;
+}
+
+@media (max-width: 1240px) {
+  .splitHandleRow {
+    width: 8px;
+    min-width: 8px;
+  }
+
+  .splitHandleCol {
+    height: 8px;
+    min-height: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .layoutLeaf {
+    border-radius: 10px;
+  }
+
+  .moduleDragHandle {
+    width: 24px;
+    height: 24px;
+    top: 7px;
+    right: 7px;
+  }
+
+  .chatCard,
+  .musicCard,
+  .panelCard,
+  .liveCard,
+  .pipCard,
+  .favoriteCard {
+    min-width: 0;
+  }
+}

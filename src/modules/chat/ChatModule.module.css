@@ -1,0 +1,49 @@
+﻿.chatModule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.messages {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.messageBubble {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px 12px;
+  color: #f3f7ff;
+  font-size: 0.9rem;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex: 1;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(12, 16, 25, 0.85);
+  color: #f2f4f8;
+  padding: 10px;
+}
+
+.sendButton {
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3f67ff, #3082d3);
+  color: #f8f9fb;
+  padding: 10px 14px;
+  cursor: pointer;
+}

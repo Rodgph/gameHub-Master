@@ -1,0 +1,34 @@
+.essentials {
+  display: grid;
+  gap: 8px;
+  width: 30px;
+}
+
+.item,
+.itemActive {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f4ff;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.itemActive {
+  border-color: rgba(122, 182, 255, 0.95);
+  background: rgba(58, 103, 194, 0.3);
+}
+
+.item:focus-visible,
+.itemActive:focus-visible {
+  box-shadow: 0 0 0 1px rgba(136, 190, 255, 0.92);
+}
+

@@ -1,0 +1,28 @@
+﻿.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.widgetWindow {
+  pointer-events: auto;
+  display: flex;
+  min-width: 200px;
+  min-height: 140px;
+}
+
+.widgetWindowPip {
+  border-radius: 18px;
+  box-shadow: 0 20px 30px rgba(2, 5, 13, 0.55);
+}
+
+.widgetInner {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.widgetFrame {
+  flex: 1;
+}

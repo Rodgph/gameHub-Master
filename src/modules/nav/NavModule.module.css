@@ -1,0 +1,239 @@
+.navModule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: visible;
+  position: relative;
+  isolation: isolate;
+}
+
+.navList {
+  display: grid;
+  gap: 8px;
+  width: 50px;
+  min-width: 50px;
+  max-width: 50px;
+  justify-items: center;
+  align-content: start;
+  overflow-y: auto;
+  overflow-x: visible;
+  padding-right: 2px;
+  scrollbar-width: none;
+}
+
+.navList::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.navItem,
+.activeItem {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f4ff;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.activeItem {
+  border-color: rgba(122, 182, 255, 0.95);
+  background: rgba(58, 103, 194, 0.3);
+}
+
+.compactDivider {
+  width: 50px;
+  height: 1px;
+  margin: 2px 0 1px;
+  background: rgba(141, 171, 224, 0.35);
+}
+
+.compactItem {
+  width: 50px;
+  min-width: 50px;
+  max-width: 50px;
+  min-height: 30px;
+  height: 400px;
+  border-radius: 10px;
+  border: 1px solid rgba(131, 173, 248, 0.35);
+  background: rgba(39, 74, 140, 0.18);
+  color: #e2efff;
+  padding: 0 0 10px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  line-height: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.compactItemActive {
+  border-color: rgba(141, 201, 255, 0.95);
+  background: rgba(55, 116, 202, 0.45);
+}
+
+.compactItemLabel {
+  display: block;
+  max-width: 100%;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compactItemResizeHandleX {
+  position: absolute;
+  top: 8px;
+  bottom: 12px;
+  width: 10px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+}
+
+.compactItemResizeHandleXRight {
+  right: 0;
+}
+
+.compactItemResizeHandleXLeft {
+  left: 0;
+}
+
+.compactItemResizeGripX {
+  width: 2px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(166, 197, 247, 0.82);
+}
+
+.compactItemResizeHandle {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 1px;
+  height: 10px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: ns-resize;
+  display: grid;
+  place-items: center;
+}
+
+.compactItemResizeGrip {
+  width: 12px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(166, 197, 247, 0.82);
+}
+
+.compactItemDragging {
+  cursor: grabbing;
+  opacity: 0.42;
+}
+
+.compactPreviewPanel {
+  position: fixed;
+  border-radius: 14px;
+  border: 1px solid rgba(128, 177, 253, 0.58);
+  background: rgba(16, 34, 66, 0.72);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 14px 30px rgba(3, 7, 14, 0.42);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 250;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 140ms ease, transform 140ms ease;
+  will-change: opacity, transform;
+}
+
+.compactPreviewHidden {
+  opacity: 0;
+  transform: translate3d(6px, 0, 0) scale(0.985);
+  pointer-events: none;
+}
+
+.compactPreviewHeader {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #eaf3ff;
+  border-bottom: 1px solid rgba(156, 191, 248, 0.32);
+  padding: 0 18px;
+}
+
+.compactPreviewBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(221, 236, 255, 0.82);
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 12px;
+}
+
+.compactPreviewResizeHandle {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 12px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+}
+
+.compactPreviewResizeHandleRight {
+  right: 0;
+}
+
+.compactPreviewResizeHandleLeft {
+  left: 0;
+}
+
+.compactPreviewResizeGrip {
+  width: 2px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(166, 197, 247, 0.82);
+}
+
+@media (max-width: 760px) {
+  .compactPreviewPanel {
+    border-radius: 12px;
+  }
+
+  .compactPreviewHeader {
+    height: 36px;
+    font-size: 0.84rem;
+  }
+}

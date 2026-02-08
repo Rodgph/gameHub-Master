@@ -1,0 +1,49 @@
+﻿.feedModule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.filterButton {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f7f9ff;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.feedList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.feedCard {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(14, 18, 28, 0.8);
+  padding: 14px;
+}
+
+.feedCard h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+}
+
+.feedCard p {
+  margin: 0;
+  color: #c9ceda;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
