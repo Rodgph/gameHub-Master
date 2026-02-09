@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
 import {
+  type CSSProperties,
   type MouseEvent,
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
@@ -145,6 +146,9 @@ function classNameForDockType(type: ModuleType): string {
   if (type === 'favorite') {
     return styles.favoriteCard;
   }
+  if (type === 'controls') {
+    return styles.controlsCard;
+  }
   return styles.panelCard;
 }
 
@@ -179,7 +183,13 @@ function getLeafMinSize(
   }
 
   if (instance.type === 'nav') {
-    return axis === 'width' ? 50 : 160;
+    return 50;
+  }
+
+  if (instance.type === 'controls') {
+    if (axis === 'width') {
+      return 30;
+    }
   }
 
   const definition = getModuleTypeDefinition(instance.type);
@@ -240,6 +250,91 @@ function resolveSplitRatioBounds(
   return {
     minRatio,
     maxRatio,
+  };
+}
+
+function resolveNodeModuleIds(node: LayoutNode): string[] {
+  if (node.type === 'leaf') {
+    return node.moduleId ? [node.moduleId] : [];
+  }
+
+  return [
+    ...resolveNodeModuleIds(node.a),
+    ...resolveNodeModuleIds(node.b),
+  ];
+}
+
+function resolveFixedBranchSize(
+  node: LayoutNode,
+  direction: SplitDirection,
+  instanceById: Map<string, ModuleInstance>,
+): number | null {
+  const moduleIds = resolveNodeModuleIds(node);
+  if (moduleIds.length !== 1) {
+    return null;
+  }
+
+  const instance = instanceById.get(moduleIds[0]);
+  if (!instance) {
+    return null;
+  }
+
+  if (instance.type === 'nav') {
+    return 50;
+  }
+
+  if (instance.type === 'controls' && direction === 'row') {
+    return 30;
+  }
+
+  return null;
+}
+
+interface BranchLayoutPresentation {
+  className: string | null;
+  style: CSSProperties | undefined;
+}
+
+function resolveBranchLayoutPresentation(
+  direction: SplitDirection,
+  branchFixedSize: number | null,
+  siblingFixedSize: number | null,
+  grow: number,
+): BranchLayoutPresentation {
+  if (branchFixedSize !== null) {
+    return {
+      className: direction === 'row'
+        ? styles.layoutBranchFixedRailX
+        : styles.layoutBranchFixedRailY,
+      style: direction === 'row'
+        ? {
+            flexBasis: `${branchFixedSize}px`,
+            minWidth: `${branchFixedSize}px`,
+            maxWidth: `${branchFixedSize}px`,
+          }
+        : {
+            flexBasis: `${branchFixedSize}px`,
+            minHeight: `${branchFixedSize}px`,
+            maxHeight: `${branchFixedSize}px`,
+          },
+    };
+  }
+
+  if (siblingFixedSize !== null) {
+    return {
+      className: direction === 'row'
+        ? styles.layoutBranchFillX
+        : styles.layoutBranchFillY,
+      style: undefined,
+    };
+  }
+
+  return {
+    className: null,
+    style: {
+      flexBasis: 0,
+      flexGrow: grow,
+    },
   };
 }
 
@@ -756,6 +851,10 @@ export default function DockLayout({
     const isResizing = resizingSplitId === node.id;
     const growA = clamp(node.ratio, 0.01, 0.99);
     const growB = clamp(1 - node.ratio, 0.01, 0.99);
+    const fixedSizeA = resolveFixedBranchSize(node.a, node.direction, instanceById);
+    const fixedSizeB = resolveFixedBranchSize(node.b, node.direction, instanceById);
+    const branchA = resolveBranchLayoutPresentation(node.direction, fixedSizeA, fixedSizeB, growA);
+    const branchB = resolveBranchLayoutPresentation(node.direction, fixedSizeB, fixedSizeA, growB);
 
     return (
       <div
@@ -766,7 +865,13 @@ export default function DockLayout({
         )}
         data-layout-split-id={node.id}
       >
-        <div className={styles.layoutBranch} style={{ flexGrow: growA }}>
+        <div
+          className={clsx(
+            styles.layoutBranch,
+            branchA.className,
+          )}
+          style={branchA.style}
+        >
           {renderLayoutNode(node.a)}
         </div>
 
@@ -783,7 +888,13 @@ export default function DockLayout({
           <span className={styles.splitHandleGrip} />
         </button>
 
-        <div className={styles.layoutBranch} style={{ flexGrow: growB }}>
+        <div
+          className={clsx(
+            styles.layoutBranch,
+            branchB.className,
+          )}
+          style={branchB.style}
+        >
           {renderLayoutNode(node.b)}
         </div>
       </div>

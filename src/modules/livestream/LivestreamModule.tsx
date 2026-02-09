@@ -13,13 +13,13 @@ export function LivestreamModule({ instance, onConfigChange }: ModuleComponentPr
 
       <div className={styles.controls}>
         <button type="button" onClick={() => onConfigChange({ channel: 'Main Stage' })}>
-          Main Stage
+          🎮
         </button>
         <button type="button" onClick={() => onConfigChange({ channel: 'Arena B' })}>
-          Arena B
+          🏟️
         </button>
         <button type="button" onClick={() => onConfigChange({ channel: 'Creator Hub' })}>
-          Creator Hub
+          🎨
         </button>
       </div>
     </div>

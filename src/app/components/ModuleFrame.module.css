@@ -13,6 +13,15 @@
   overflow: visible;
 }
 
+.frame[data-module-type='controls'] {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: auto;
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -59,7 +68,11 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  padding: 12px;
+}
+
+.frame[data-module-type='controls'] .body {
+  padding: 0;
+  min-height: auto;
 }
 
 @media (max-width: 760px) {

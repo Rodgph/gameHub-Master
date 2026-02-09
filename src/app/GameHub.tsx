@@ -21,7 +21,7 @@ import {
 } from './domain/workspace';
 import type { LayoutNode } from './domain/layoutTree';
 import { getModuleTypeDefinition, MODULE_TYPES, type ModuleType } from './domain/moduleTypes';
-import { loadPersistedWorkspace, persistWorkspace } from './persistence/storage';
+import { clearPersistedWorkspace, loadPersistedWorkspace, persistWorkspace } from './persistence/storage';
 import {
   WIDGET_ACTION_EVENT,
   WIDGET_BOUNDS_EVENT,
@@ -39,6 +39,28 @@ interface ContextMenuState {
   x: number;
   y: number;
   targetId?: string;
+}
+
+function readCompactControlIds(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const controlIds: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) {
+      continue;
+    }
+
+    const entry = item as Record<string, unknown>;
+    if (entry.moduleType !== 'controls' || typeof entry.instanceId !== 'string') {
+      continue;
+    }
+
+    controlIds.push(entry.instanceId);
+  }
+
+  return controlIds;
 }
 
 function useViewportSize() {
@@ -72,6 +94,15 @@ export default function GameHub() {
   const [hydrated, setHydrated] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
+  const mutateWorkspace = useCallback((updater: (state: WorkspaceState) => WorkspaceState) => {
+    setWorkspace((current) => {
+      if (!current) {
+        return current;
+      }
+      return updater(current);
+    });
+  }, []);
+
   useEffect(() => {
     workspaceRef.current = workspace;
   }, [workspace]);
@@ -80,11 +111,21 @@ export default function GameHub() {
     let cancelled = false;
 
     const hydrate = async () => {
-      const persisted = await loadPersistedWorkspace();
-      const hydratedState = hydrateWorkspaceState(persisted) ?? createDefaultWorkspace();
-      if (!cancelled) {
-        setWorkspace(hydratedState);
-        setHydrated(true);
+      try {
+        const persisted = await loadPersistedWorkspace();
+        const hydratedState = hydrateWorkspaceState(persisted) ?? createDefaultWorkspace();
+        if (!cancelled) {
+          setWorkspace(hydratedState);
+        }
+      } catch (error) {
+        console.error('[GameHub] Falha ao hidratar workspace. Usando estado padrao.', error);
+        if (!cancelled) {
+          setWorkspace(createDefaultWorkspace());
+        }
+      } finally {
+        if (!cancelled) {
+          setHydrated(true);
+        }
       }
     };
 
@@ -102,15 +143,6 @@ export default function GameHub() {
 
     void persistWorkspace(workspace);
   }, [workspace, hydrated]);
-
-  const mutateWorkspace = useCallback((updater: (state: WorkspaceState) => WorkspaceState) => {
-    setWorkspace((current) => {
-      if (!current) {
-        return current;
-      }
-      return updater(current);
-    });
-  }, []);
 
   useEffect(() => {
     if (!tauriRuntime) {
@@ -217,6 +249,8 @@ export default function GameHub() {
         const existing = await WebviewWindow.getByLabel(label);
 
         if (!existing) {
+          console.log('[GameHub] Criando novo widget:', instance.type, 'alwaysOnTop:', definition.alwaysOnTop !== false, 'minimizable:', definition.type === 'chat' ? false : true);
+
           new WebviewWindow(label, {
             title: instance.title,
             url: getWidgetUrl(instance.id),
@@ -230,29 +264,36 @@ export default function GameHub() {
             maxHeight: maxHeightConstraint,
             center: false,
             resizable: true,
-            decorations: false,
+            decorations: definition.type === 'chat' ? false : true,
             transparent: true,
             shadow: false,
-            alwaysOnTop: true,
+            alwaysOnTop: definition.alwaysOnTop !== false,
             skipTaskbar: true,
             focus: true,
             maximizable: false,
-            minimizable: false,
+            minimizable: definition.type === 'chat' ? false : true,
             closable: false,
-            parent: 'main',
+            parent: definition.type === 'chat' ? undefined : 'main',
           });
         } else {
           await existing.setTitle(instance.title);
-          await existing.setSizeConstraints({
-            minWidth: definition.widgetMinWidth,
-            minHeight: definition.widgetMinHeight,
-            maxWidth: definition.widgetMaxWidth,
-            maxHeight: maxHeightConstraint,
-          });
+
+          // Removido setSizeConstraints por erro de permissão
+          // await existing.setSizeConstraints({
+          //   minWidth: definition.widgetMinWidth,
+          //   minHeight: definition.widgetMinHeight,
+          //   maxWidth: definition.widgetMaxWidth,
+          //   maxHeight: maxHeightConstraint,
+          // });
 
           const currentSize = await existing.outerSize();
           if (currentSize.width !== width || currentSize.height !== height) {
             await existing.setSize(new LogicalSize(width, height));
+          }
+
+          // Forçar atualização do alwaysOnTop se necessário
+          if (definition.alwaysOnTop !== false) {
+            await existing.setAlwaysOnTop(true).catch(() => undefined);
           }
         }
       }
@@ -260,7 +301,15 @@ export default function GameHub() {
       const allWindows = await getAllWebviewWindows();
       for (const candidate of allWindows) {
         if (candidate.label.startsWith('widget:') && !expectedLabels.has(candidate.label)) {
-          await candidate.close().catch(() => undefined);
+          // Verificação adicional: só fechar se a janela realmente não existir mais no workspace
+          const widgetId = candidate.label.replace('widget:', '');
+          const stillExists = workspace.instances.some(instance =>
+            instance.id === widgetId && instance.mode === 'widget' && !instance.isClosed
+          );
+
+          if (!stillExists) {
+            await candidate.close().catch(() => undefined);
+          }
         }
       }
     };
@@ -375,6 +424,41 @@ export default function GameHub() {
     [mutateWorkspace],
   );
 
+  const createControlsInsideNav = useCallback(
+    (navInstanceId: string) => {
+      mutateWorkspace((state) => {
+        let nextState = createModuleInstance(state, 'controls', { mode: 'dock' });
+        const createdControlsId = `controls-${nextState.counters.controls}`;
+        nextState = dockModuleIntoNav(nextState, createdControlsId, navInstanceId);
+        return nextState;
+      });
+    },
+    [mutateWorkspace],
+  );
+
+  const removeControlsFromNav = useCallback(
+    (navInstanceId: string) => {
+      mutateWorkspace((state) => {
+        const navInstance = state.instances.find((instance) => instance.id === navInstanceId);
+        if (!navInstance || navInstance.type !== 'nav') {
+          return state;
+        }
+
+        const compactControlIds = readCompactControlIds(navInstance.config.compactModules);
+        if (compactControlIds.length === 0) {
+          return state;
+        }
+
+        let nextState = state;
+        compactControlIds.forEach((instanceId) => {
+          nextState = removeModuleInstance(nextState, instanceId);
+        });
+        return nextState;
+      });
+    },
+    [mutateWorkspace],
+  );
+
   const updateDockLayout = useCallback(
     (nextLayout: LayoutNode) => {
       mutateWorkspace((state) => ({
@@ -384,6 +468,18 @@ export default function GameHub() {
     },
     [mutateWorkspace],
   );
+
+  const resetWorkspaceLayout = useCallback(() => {
+    const nextWorkspace = createDefaultWorkspace();
+    setWorkspace(nextWorkspace);
+    workspaceRef.current = nextWorkspace;
+    setHydrated(true);
+
+    void (async () => {
+      await clearPersistedWorkspace();
+      await persistWorkspace(nextWorkspace);
+    })();
+  }, []);
 
   const activeTarget = useMemo(() => {
     if (!workspace || !contextMenu?.targetId) {
@@ -397,11 +493,16 @@ export default function GameHub() {
       return [];
     }
 
-    const moduleItems = MODULE_TYPES.filter((type) => type !== 'nav').map((type) => ({
-      id: `add-${type}`,
-      label: getModuleTypeDefinition(type).title,
-      onSelect: () => createModule(type, { mode: 'dock' }),
-    }));
+    const moduleItems = MODULE_TYPES
+      .filter((type) => type !== 'nav' && type !== 'controls')
+      .map((type) => ({
+        id: `add-${type}`,
+        label: type === 'browser' && !tauriRuntime
+          ? `${getModuleTypeDefinition(type).title} (somente app desktop)`
+          : getModuleTypeDefinition(type).title,
+        disabled: type === 'browser' && !tauriRuntime,
+        onSelect: () => createModule(type, { mode: 'dock' }),
+      }));
 
     const navSubmenu: ContextMenuItem[] = [
       {
@@ -431,6 +532,24 @@ export default function GameHub() {
       },
     ];
 
+    if (activeTarget?.type === 'nav' && activeTarget.mode === 'dock' && !activeTarget.isClosed) {
+      const compactControlIds = readCompactControlIds(activeTarget.config.compactModules);
+
+      items.unshift({
+        id: `nav-remove-controls-${activeTarget.id}`,
+        label: 'Nav: remover App Controls',
+        danger: true,
+        disabled: compactControlIds.length === 0,
+        onSelect: () => removeControlsFromNav(activeTarget.id),
+      });
+
+      items.unshift({
+        id: `nav-controls-${activeTarget.id}`,
+        label: 'Nav: criar App Controls',
+        onSelect: () => createControlsInsideNav(activeTarget.id),
+      });
+    }
+
     if (activeTarget) {
       items.push({
         id: `toggle-mode-${activeTarget.id}`,
@@ -446,11 +565,28 @@ export default function GameHub() {
       });
     }
 
+    items.push({
+      id: 'reset-layout',
+      label: 'Resetar layout',
+      danger: true,
+      onSelect: () => resetWorkspaceLayout(),
+    });
+
     return items;
-  }, [workspace, createModule, activeTarget, removeInstance, toggleMode]);
+  }, [
+    workspace,
+    createModule,
+    activeTarget,
+    removeInstance,
+    toggleMode,
+    createControlsInsideNav,
+    removeControlsFromNav,
+    resetWorkspaceLayout,
+    tauriRuntime,
+  ]);
 
   if (!workspace) {
-    return <div className={styles.loading}>Carregando workspace...</div>;
+    return <div>Carregando workspace...</div>;
   }
 
   const dockInstances = getOpenDockInstances(workspace);
@@ -477,9 +613,9 @@ export default function GameHub() {
         position={
           contextMenu
             ? {
-                x: contextMenu.x,
-                y: contextMenu.y,
-              }
+              x: contextMenu.x,
+              y: contextMenu.y,
+            }
             : null
         }
         items={contextMenuItems}

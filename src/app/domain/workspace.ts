@@ -308,6 +308,14 @@ export function removeModuleInstance(state: WorkspaceState, instanceId: string):
         }
         nextHeights[key] = value;
       });
+      const currentCompactModuleConfigs = readNavCompactModuleConfigs(instance.config.compactModuleConfigs);
+      const nextCompactModuleConfigs: Record<string, Record<string, unknown>> = {};
+      Object.entries(currentCompactModuleConfigs).forEach(([key, value]) => {
+        if (key === instanceId) {
+          return;
+        }
+        nextCompactModuleConfigs[key] = value;
+      });
 
       const currentActiveId = typeof instance.config.compactActiveId === 'string'
         ? instance.config.compactActiveId
@@ -323,6 +331,7 @@ export function removeModuleInstance(state: WorkspaceState, instanceId: string):
           compactModules: compact,
           compactWidths: nextWidths,
           compactHeights: nextHeights,
+          compactModuleConfigs: nextCompactModuleConfigs,
           compactActiveId: nextActiveId,
         },
       };
@@ -518,6 +527,22 @@ function readNavCompactHeights(value: unknown): Record<string, number> {
   return heights;
 }
 
+function readNavCompactModuleConfigs(value: unknown): Record<string, Record<string, unknown>> {
+  if (!isObject(value)) {
+    return {};
+  }
+
+  const configs: Record<string, Record<string, unknown>> = {};
+  Object.entries(value).forEach(([instanceId, config]) => {
+    if (!isObject(config)) {
+      return;
+    }
+    configs[instanceId] = { ...config };
+  });
+
+  return configs;
+}
+
 function readNavCompactEntries(value: unknown): NavCompactEntry[] {
   if (!Array.isArray(value)) {
     return [];
@@ -578,6 +603,7 @@ export function dockModuleIntoNav(
   const currentCompact = readNavCompactEntries(navInstance.config.compactModules);
   const currentWidths = readNavCompactWidths(navInstance.config.compactWidths);
   const currentHeights = readNavCompactHeights(navInstance.config.compactHeights);
+  const currentCompactModuleConfigs = readNavCompactModuleConfigs(navInstance.config.compactModuleConfigs);
   const alreadyExists = currentCompact.some((entry) => entry.instanceId === activeInstance.id);
   const nextCompact = alreadyExists
     ? currentCompact
@@ -598,6 +624,12 @@ export function dockModuleIntoNav(
     ...currentHeights,
     [activeInstance.id]: currentHeights[activeInstance.id] ?? NAV_COMPACT_INDICATOR_INITIAL_HEIGHT,
   };
+  const nextCompactModuleConfigs = alreadyExists
+    ? currentCompactModuleConfigs
+    : {
+        ...currentCompactModuleConfigs,
+        [activeInstance.id]: { ...activeInstance.config },
+      };
 
   const nextInstances: ModuleInstance[] = [];
   for (const instance of state.instances) {
@@ -609,6 +641,7 @@ export function dockModuleIntoNav(
           compactModules: nextCompact,
           compactWidths: nextWidths,
           compactHeights: nextHeights,
+          compactModuleConfigs: nextCompactModuleConfigs,
           compactActiveId: activeInstance.id,
         },
       });
@@ -654,6 +687,8 @@ export function restoreModuleFromNav(
   const nextCompactEntries = compactEntries.filter((entry) => entry.instanceId !== compactInstanceId);
   const compactWidths = readNavCompactWidths(navInstance.config.compactWidths);
   const compactHeights = readNavCompactHeights(navInstance.config.compactHeights);
+  const compactModuleConfigs = readNavCompactModuleConfigs(navInstance.config.compactModuleConfigs);
+  const restoredCompactConfig = compactModuleConfigs[compactInstanceId] ?? {};
   const nextCompactWidths: Record<string, number> = {};
   Object.entries(compactWidths).forEach(([instanceId, width]) => {
     if (instanceId === compactInstanceId) {
@@ -667,6 +702,13 @@ export function restoreModuleFromNav(
       return;
     }
     nextCompactHeights[instanceId] = height;
+  });
+  const nextCompactModuleConfigs: Record<string, Record<string, unknown>> = {};
+  Object.entries(compactModuleConfigs).forEach(([instanceId, config]) => {
+    if (instanceId === compactInstanceId) {
+      return;
+    }
+    nextCompactModuleConfigs[instanceId] = config;
   });
   let restoredExisting = false;
   let restoredInstanceId = compactInstanceId;
@@ -687,6 +729,7 @@ export function restoreModuleFromNav(
           compactModules: nextCompactEntries,
           compactWidths: nextCompactWidths,
           compactHeights: nextCompactHeights,
+          compactModuleConfigs: nextCompactModuleConfigs,
           compactActiveId: nextActiveId,
         },
       };
@@ -701,6 +744,7 @@ export function restoreModuleFromNav(
         dockOrder: Number.MAX_SAFE_INTEGER,
         config: {
           ...instance.config,
+          ...restoredCompactConfig,
           dockWidthMode: 'auto',
         },
       };
@@ -717,6 +761,7 @@ export function restoreModuleFromNav(
   if (!restoredExisting) {
     nextState = createModuleInstance(nextState, targetEntry.moduleType, {
       mode: 'dock',
+      config: restoredCompactConfig,
     });
     restoredInstanceId = `${targetEntry.moduleType}-${nextState.counters[targetEntry.moduleType]}`;
   }

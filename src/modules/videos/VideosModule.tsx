@@ -9,7 +9,7 @@ export function VideosModule({ instance, onConfigChange }: ModuleComponentProps)
   return (
     <div className={styles.videosModule}>
       <div className={styles.preview}>
-        <span className={styles.badge}>PiP</span>
+        <span className={styles.badge}>📹</span>
         <strong>{activeVideo}</strong>
       </div>
 
@@ -21,7 +21,7 @@ export function VideosModule({ instance, onConfigChange }: ModuleComponentProps)
             className={video === activeVideo ? styles.videoActive : styles.videoButton}
             onClick={() => onConfigChange({ activeVideo: video })}
           >
-            {video}
+            🎬 {video}
           </button>
         ))}
       </div>

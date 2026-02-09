@@ -1,61 +1,310 @@
-﻿.browserModule {
+.browserModule {
   display: flex;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  z-index: 1; /* Garante que fique abaixo de menus de contexto */
+}
+
+.webFrame {
+  flex: 1;
+  border: none;
+  background: white;
+  z-index: 1; /* Garante que fique abaixo de menus de contexto */
 }
 
 .toolbar {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
-.input {
+.toolbar.docked {
+  width: 100%;
+  height: 50px;
+}
+
+.toolbar.docked.top {
+  border-bottom: 1px solid rgba(143, 179, 245, 0.34);
+  border-radius: 0;
+}
+
+.toolbar.docked.bottom {
+  border-top: 1px solid rgba(143, 179, 245, 0.34);
+  border-radius: 0;
+}
+
+.toolbar.docked.left {
+  width: 50px;
+  height: 50px;
+  border-right: 1px solid rgba(143, 179, 245, 0.34);
+  border-radius: 0;
+}
+
+.toolbar.docked.right {
+  width: 50px;
+  height: 50px;
+  border-left: 1px solid rgba(143, 179, 245, 0.34);
+  border-radius: 0;
+}
+
+.toolbar.undocked {
+  width: 100%;
+  height: 50px;
+  background: #0B0B0B;
+  border: 1px solid rgba(143, 179, 245, 0.34);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.dockButton {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid rgba(143, 179, 245, 0.34);
+  background: #0B0B0B;
+  color: #e8f1ff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dockButton:hover {
+  background: #1a1a1a;
+}
+
+.navButton,
+.toolButton {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid rgba(143, 179, 245, 0.34);
+  background: #0B0B0B;
+  color: #e8f1ff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navButton:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.toolButton[aria-pressed='true'] {
+  border-color: rgba(144, 211, 255, 0.82);
+  background: #1a1a1a;
+}
+
+.urlInput {
   flex: 1;
   min-width: 0;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(12, 15, 21, 0.92);
-  color: #f2f3fb;
-  padding: 9px 11px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid rgba(143, 179, 245, 0.34);
+  background: #0B0B0B;
+  color: #e8f1ff;
+  padding: 0 10px;
 }
 
-.goButton {
+.content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+}
+
+.content.undockedContent {
+  position: relative;
+}
+
+.content.dockedTop {
+  position: relative;
+}
+
+.content.dockedBottom {
+  position: relative;
+}
+
+.content.dockedLeft {
+  position: relative;
+}
+
+.content.dockedRight {
+  position: relative;
+}
+
+.viewportStack {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  border: 1px solid rgba(120, 165, 243, 0.28);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.viewportHost {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 13, 23, 0.86);
+}
+
+.webFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border: 0;
-  border-radius: 11px;
-  padding: 9px 14px;
-  background: linear-gradient(135deg, #2f8ddf, #36a77f);
-  color: #f6f9ff;
+  background: rgba(7, 13, 23, 0.86);
+}
+
+.fallbackMessage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: rgba(219, 232, 255, 0.9);
+  font-size: 0.84rem;
+  text-align: center;
+  background: rgba(7, 13, 23, 0.92);
+}
+
+.fallbackCard {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+}
+
+.fallbackText {
+  margin: 0;
+}
+
+.fallbackButton {
+  justify-self: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(143, 179, 245, 0.34);
+  background: rgba(27, 46, 82, 0.78);
+  color: #e8f1ff;
+  font-size: 0.74rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.preview {
+.nativeBadge {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(126, 165, 228, 0.32);
+  background: rgba(8, 16, 30, 0.66);
+  color: rgba(209, 227, 255, 0.84);
+  font-size: 0.68rem;
+  line-height: 1.2;
+  padding: 6px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.sidePanel {
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 165, 243, 0.28);
+  background: rgba(10, 18, 32, 0.92);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidePanelTitle {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #e8f1ff;
+}
+
+.sidePanelText {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(207, 226, 255, 0.76);
+}
+
+.sidePanelLabel {
+  font-size: 0.68rem;
+  color: rgba(207, 226, 255, 0.78);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.sidePanelInput {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(143, 179, 245, 0.32);
+  background: rgba(12, 20, 35, 0.92);
+  color: #edf4ff;
+  padding: 0 9px;
+}
+
+.sidePanelActions {
+  display: flex;
+  gap: 6px;
+}
+
+.sidePanelButton {
   flex: 1;
-  min-height: 0;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(26, 95, 245, 0.78);
-  padding: 14px;
-  overflow: auto;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(143, 179, 245, 0.34);
+  background: rgba(27, 46, 82, 0.78);
+  color: #e8f1ff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.preview span {
-  font-size: 0.78rem;
-  color: #98a5be;
-}
+@media (max-width: 900px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
 
-.preview strong {
-  display: block;
-  margin-top: 6px;
-  font-size: 0.96rem;
-  word-break: break-all;
-}
+  .urlInput {
+    min-width: 220px;
+  }
 
-.preview p {
-  margin: 12px 0 0;
-  color: #c7d0e0;
-  font-size: 0.85rem;
-  line-height: 1.35;
+  .content {
+    flex-direction: column;
+  }
+
+  .sidePanel {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
 }

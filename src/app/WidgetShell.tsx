@@ -1,11 +1,9 @@
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
-import { LogicalSize } from '@tauri-apps/api/window';
 import { getCurrentWebviewWindow, WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ContextMenu, { type ContextMenuItem } from './components/ContextMenu';
 import ModuleFrame from './components/ModuleFrame';
 import ModuleRenderer from './components/ModuleRenderer';
-import { getModuleTypeDefinition } from './domain/moduleTypes';
 import type { ModuleInstance } from './domain/workspace';
 import {
   WIDGET_ACTION_EVENT,
@@ -33,13 +31,29 @@ export default function WidgetShell() {
   const instanceId = getWidgetInstanceIdFromSearch(window.location.search);
   const currentWindow = useMemo(() => getCurrentWebviewWindow(), []);
 
+  console.log('[WidgetShell] Iniciando com instanceId:', instanceId, 'URL:', window.location.search);
+
   const [instance, setInstance] = useState<ModuleInstance | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [isPinned, setIsPinned] = useState(false); // Começa unpinned, será ajustado no useEffect
+  const [magicCycleExecuted, setMagicCycleExecuted] = useState(false); // Controle do ciclo mágico
 
   const boundsTimer = useRef<number | null>(null);
   const ctrlDockTimer = useRef<number | null>(null);
   const ctrlPressedRef = useRef(false);
   const dockingRef = useRef(false);
+
+  const togglePinned = useCallback(async () => {
+    const newPinned = !isPinned;
+    setIsPinned(newPinned);
+
+    try {
+      await currentWindow.setDecorations(!newPinned);
+      console.log('[WidgetShell] Pinned:', newPinned, 'Decorations:', !newPinned);
+    } catch (error) {
+      console.error('[WidgetShell] Erro ao mudar decorations:', error);
+    }
+  }, [isPinned, currentWindow]);
 
   const openContextMenu = useCallback((event: MouseEvent) => {
     event.preventDefault();
@@ -224,38 +238,36 @@ export default function WidgetShell() {
   }, [currentWindow, emitBounds, instanceId, tryDockByCtrlDrop]);
 
   useEffect(() => {
-    if (!instance) {
-      return;
+    if (instance && instance.type === 'chat' && !magicCycleExecuted) {
+      setIsPinned(true); // Chat começa automaticamente pinned
+      console.log('[WidgetShell] Chat detectado, definindo como pinned automaticamente');
+
+      // Ciclo mágico para habilitar resize sem decorations (apenas uma vez)
+      const enableResizeWithoutDecorations = async () => {
+        try {
+          console.log('[WidgetShell] Iniciando ciclo mágico (única vez)...');
+          setMagicCycleExecuted(true); // Marca como executado
+
+          // 1. Pin/Off - liga decorations temporariamente
+          await currentWindow.setDecorations(true);
+          console.log('[WidgetShell] Step 1: Decorations ON');
+
+          // 2. Delay mínimo para o Tauri processar (10ms)
+          await new Promise(resolve => setTimeout(resolve, 10));
+
+          // 3. Pin/On - desliga decorations, mas resize fica habilitado
+          await currentWindow.setDecorations(false);
+          console.log('[WidgetShell] Step 2: Decorations OFF (resize habilitado!)');
+
+        } catch (error) {
+          console.error('[WidgetShell] Erro no ciclo mágico:', error);
+        }
+      };
+
+      // Executa o ciclo quase imediatamente (20ms)
+      setTimeout(enableResizeWithoutDecorations, 20);
     }
-
-    const definition = getModuleTypeDefinition(instance.type);
-    const width = definition.widgetMaxWidth === undefined
-      ? Math.max(definition.widgetMinWidth, instance.widgetBounds.width)
-      : Math.min(definition.widgetMaxWidth, Math.max(definition.widgetMinWidth, instance.widgetBounds.width));
-    const height = definition.widgetMaxHeight === undefined
-      ? Math.max(definition.widgetMinHeight, instance.widgetBounds.height)
-      : Math.min(definition.widgetMaxHeight, Math.max(definition.widgetMinHeight, instance.widgetBounds.height));
-    const maxHeightConstraint = definition.widgetMaxHeight ?? (definition.widgetMaxWidth === undefined ? undefined : 10_000);
-
-    const enforceWindowSize = async () => {
-      await currentWindow.setSizeConstraints({
-        minWidth: definition.widgetMinWidth,
-        minHeight: definition.widgetMinHeight,
-        maxWidth: definition.widgetMaxWidth,
-        maxHeight: maxHeightConstraint,
-      });
-
-      const currentSize = await currentWindow.outerSize();
-      if (currentSize.width !== width || currentSize.height !== height) {
-        await currentWindow.setSize(new LogicalSize(width, height));
-      }
-    };
-
-    void enforceWindowSize();
-  }, [
-    currentWindow,
-    instance,
-  ]);
+  }, [instance, currentWindow, magicCycleExecuted]);
 
   const emitAction = useCallback(
     async (action: WidgetActionPayload) => {
@@ -270,6 +282,13 @@ export default function WidgetShell() {
     }
 
     return [
+      {
+        id: 'widget-toggle-pin',
+        label: isPinned ? '📌 Desfixar (Permitir Resize)' : '📌 Fixar (Modo Limpo)',
+        onSelect: () => {
+          void togglePinned();
+        },
+      },
       {
         id: 'widget-to-dock',
         label: 'Mover para Dock',
@@ -294,7 +313,7 @@ export default function WidgetShell() {
         },
       },
     ];
-  }, [currentWindow, emitAction, instance, instanceId]);
+  }, [currentWindow, emitAction, instance, instanceId, isPinned, togglePinned]);
 
   if (!instanceId || !instance) {
     return (

@@ -49,17 +49,10 @@
   background: rgba(58, 103, 194, 0.3);
 }
 
-.compactDivider {
-  width: 50px;
-  height: 1px;
-  margin: 2px 0 1px;
-  background: rgba(141, 171, 224, 0.35);
-}
-
 .compactItem {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
   min-height: 30px;
   height: 400px;
   border-radius: 10px;
@@ -151,6 +144,87 @@
   opacity: 0.42;
 }
 
+.compactControls {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: auto;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid rgba(131, 173, 248, 0.35);
+  background: rgba(39, 74, 140, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.compactControlsActive {
+  border-color: rgba(141, 201, 255, 0.95);
+  background: rgba(55, 116, 202, 0.45);
+}
+
+.compactControlButton {
+  width: 15px;
+  min-width: 15px;
+  max-width: 15px;
+  height: 15px;
+  min-height: 15px;
+  max-height: 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #9bb7e8;
+  color: #111827;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.compactControlButton[data-control='minimize'] {
+  background: #00ff66;
+  color: #08210d;
+}
+
+.compactControlButton[data-control='maximize'] {
+  background: #2f7bff;
+  color: #fff;
+}
+
+.compactControlButton[data-control='close'] {
+  background: #c7001b;
+  color: #fff;
+}
+
+.compactControlButton[data-control='settings'] {
+  background: #888888;
+  color: #fff;
+}
+
+.compactControlButton:hover {
+  filter: brightness(1.08);
+}
+
+.compactControlButtonDanger {
+  background: #c7001b;
+  color: #fff;
+}
+
+.compactControlButtonDanger:hover {
+  filter: brightness(1.08);
+}
+
+.compactControlButtonActive {
+  background: #888888;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
 .compactPreviewPanel {
   position: fixed;
   border-radius: 14px;
@@ -190,8 +264,23 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  min-width: 0;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  padding: 0;
+}
+
+.compactPreviewModule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.compactPreviewFallback {
+  margin: auto;
   color: rgba(221, 236, 255, 0.82);
   font-size: 0.74rem;
   letter-spacing: 0.02em;

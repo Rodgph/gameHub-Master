@@ -1,264 +1,136 @@
-import clsx from 'clsx';
-import { createPortal } from 'react-dom';
-import {
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ModuleComponentProps } from '../types';
 import styles from './FavoriteModule.module.css';
 
-const DEFAULT_FAVORITES = [
-  'Helldivers 2',
-  "Baldur's Gate 3",
-  'Valorant',
-  'Discord',
-  'Steam',
-];
-const DRAG_ACTIVATION_DISTANCE = 6;
-
-interface PointerReorderState {
-  favId: string;
-  pointerId: number;
-  startX: number;
-  startY: number;
-  offsetX: number;
-  offsetY: number;
-  cardWidth: number;
-  cardHeight: number;
-  active: boolean;
-}
-
-function readFavoriteItems(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return DEFAULT_FAVORITES;
-  }
-
-  const unique: string[] = [];
-  value.forEach((item) => {
-    if (typeof item !== 'string') {
-      return;
-    }
-
-    const trimmed = item.trim();
-    if (!trimmed || unique.includes(trimmed)) {
-      return;
-    }
-
-    unique.push(trimmed);
-  });
-
-  return unique.length > 0 ? unique : DEFAULT_FAVORITES;
-}
-
-function arraysEqual(a: string[], b: string[]): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-
-  for (let index = 0; index < a.length; index += 1) {
-    if (a[index] !== b[index]) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-function reorderFavorites(items: string[], activeId: string, overId: string): string[] {
-  const fromIndex = items.indexOf(activeId);
-  const toIndex = items.indexOf(overId);
-  if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
-    return items;
-  }
-
-  const reordered = [...items];
-  const [moved] = reordered.splice(fromIndex, 1);
-  reordered.splice(toIndex, 0, moved);
-  return reordered;
+interface FavoriteApp {
+  id: string;
+  name: string;
+  path: string;
+  type: 'exe' | 'steam';
 }
 
 export function FavoriteModule({ instance, onConfigChange }: ModuleComponentProps) {
-  const favorites = useMemo(
-    () => readFavoriteItems(instance.config.items),
-    [instance.config.items],
-  );
-  const selected = (
-    typeof instance.config.selected === 'string' && favorites.includes(instance.config.selected)
-      ? instance.config.selected
-      : favorites[0]
-  );
+  const [apps, setApps] = useState<FavoriteApp[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const [draftItems, setDraftItems] = useState<string[] | null>(null);
-  const [draggingFavorite, setDraggingFavorite] = useState<string | null>(null);
-  const [dragGhostStyle, setDragGhostStyle] = useState<CSSProperties | null>(null);
-
-  const pointerReorderRef = useRef<PointerReorderState | null>(null);
-  const favoritesRef = useRef<string[]>(favorites);
-  const draftItemsRef = useRef<string[] | null>(null);
-  const suppressClickRef = useRef(false);
-
-  const visibleItems = draftItems ?? favorites;
-
+  // Carregar apps salvos
   useEffect(() => {
-    favoritesRef.current = favorites;
-  }, [favorites]);
-
-  useEffect(() => {
-    draftItemsRef.current = draftItems;
-  }, [draftItems]);
-
-  useEffect(() => {
-    const handlePointerMove = (event: PointerEvent) => {
-      const session = pointerReorderRef.current;
-      if (!session || event.pointerId !== session.pointerId) {
-        return;
-      }
-
-      const deltaX = event.clientX - session.startX;
-      const deltaY = event.clientY - session.startY;
-
-      if (!session.active) {
-        if (Math.hypot(deltaX, deltaY) < DRAG_ACTIVATION_DISTANCE) {
-          return;
-        }
-
-        session.active = true;
-        setDraggingFavorite(session.favId);
-        setDraftItems(favoritesRef.current);
-      }
-
-      setDragGhostStyle({
-        width: `${session.cardWidth}px`,
-        height: `${session.cardHeight}px`,
-        transform: `translate3d(${Math.round(event.clientX - session.offsetX)}px, ${Math.round(event.clientY - session.offsetY)}px, 0)`,
-      });
-
-      const target = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
-      const overCard = target?.closest('[data-favorite-id]') as HTMLElement | null;
-      const overId = overCard?.dataset.favoriteId;
-      if (!overId || overId === session.favId) {
-        return;
-      }
-
-      setDraftItems((current) => {
-        const source = current ?? favoritesRef.current;
-        const reordered = reorderFavorites(source, session.favId, overId);
-        return arraysEqual(source, reordered) ? source : reordered;
-      });
-    };
-
-    const handlePointerEnd = (event: PointerEvent) => {
-      const session = pointerReorderRef.current;
-      if (!session || event.pointerId !== session.pointerId) {
-        return;
-      }
-
-      pointerReorderRef.current = null;
-      const wasActive = session.active;
-      const nextItems = draftItemsRef.current ?? favoritesRef.current;
-
-      if (wasActive) {
-        if (!arraysEqual(favoritesRef.current, nextItems)) {
-          const nextSelected = nextItems.includes(selected) ? selected : nextItems[0];
-          onConfigChange({
-            items: nextItems,
-            selected: nextSelected,
-          });
-        }
-
-        suppressClickRef.current = true;
-        window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 0);
-      }
-
-      setDraggingFavorite(null);
-      setDragGhostStyle(null);
-      setDraftItems(null);
-      draftItemsRef.current = null;
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerEnd);
-
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerEnd);
-      window.removeEventListener('pointercancel', handlePointerEnd);
-    };
-  }, [onConfigChange, selected]);
-
-  const handleFavoritePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, favId: string) => {
-    if (event.button !== 0) {
-      return;
+    // Forçar limpeza completa - ignorar dados antigos
+    if (instance.config.apps && Array.isArray(instance.config.apps) && instance.config.apps.length > 0) {
+      // Limpar configuração antiga e resetar
+      onConfigChange({ apps: [] });
+      setApps([]);
+    } else {
+      setApps([]);
     }
+  }, [instance.config.apps, onConfigChange]);
 
-    const rect = event.currentTarget.getBoundingClientRect();
-    pointerReorderRef.current = {
-      favId,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      offsetX: event.clientX - rect.left,
-      offsetY: event.clientY - rect.top,
-      cardWidth: rect.width,
-      cardHeight: rect.height,
-      active: false,
-    };
+  // Salvar apps
+  const saveApps = useCallback((newApps: FavoriteApp[]) => {
+    setApps(newApps);
+    onConfigChange({ apps: newApps });
+  }, [onConfigChange]);
+
+  // Validar arquivo .exe
+  const isExeFile = (fileName: string): boolean => {
+    return fileName.toLowerCase().endsWith('.exe');
   };
 
-  const handleFavoriteClick = (favId: string) => {
-    if (suppressClickRef.current || pointerReorderRef.current?.active) {
-      return;
-    }
-
-    onConfigChange({ selected: favId });
+  // Validar jogo Steam
+  const isSteamGame = (filePath: string): boolean => {
+    return filePath.toLowerCase().includes('steam') &&
+      (filePath.toLowerCase().includes('steamapps') ||
+        filePath.toLowerCase().includes('common'));
   };
 
-  const dragGhost = useMemo(() => {
-    if (!draggingFavorite || !dragGhostStyle) {
-      return null;
+  // Extrair nome do arquivo
+  const extractAppName = (filePath: string): string => {
+    const parts = filePath.split(/[/\\]/);
+    const fileName = parts[parts.length - 1];
+
+    if (fileName.endsWith('.exe')) {
+      return fileName.replace('.exe', '');
     }
 
-    return createPortal(
-      <div className={styles.favoriteDragGhost} style={dragGhostStyle}>
-        <strong>{draggingFavorite}</strong>
-      </div>,
-      document.body,
-    );
-  }, [dragGhostStyle, draggingFavorite]);
+    if (isSteamGame(filePath)) {
+      const steamAppsIndex = filePath.toLowerCase().indexOf('steamapps');
+      if (steamAppsIndex !== -1) {
+        const afterSteamApps = filePath.substring(steamAppsIndex + 10);
+        const parts = afterSteamApps.split(/[/\\]/);
+        if (parts.length >= 2 && parts[0].toLowerCase() === 'common') {
+          return parts[1];
+        }
+      }
+    }
+
+    return fileName;
+  };
+
+  // Lidar com drag and drop
+  const handleDrop = useCallback(async (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragging(false);
+
+    const files = Array.from(event.dataTransfer.files);
+    const newApps: FavoriteApp[] = [];
+
+    for (const file of files) {
+      // Tentar obter o path de diferentes formas
+      const filePath = (file as any).path ||
+        (file as any).webkitRelativePath ||
+        file.name;
+
+      if (isExeFile(file.name) || isSteamGame(filePath)) {
+        const appName = extractAppName(filePath);
+
+        const app: FavoriteApp = {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          name: appName,
+          path: filePath,
+          type: isExeFile(file.name) ? 'exe' : 'steam'
+        };
+        newApps.push(app);
+      }
+    }
+
+    if (newApps.length > 0) {
+      saveApps([...apps, ...newApps]);
+    }
+  }, [apps, saveApps]);
+
+  const handleDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+  }, []);
+
+  const handleDragEnter = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragging(false);
+  }, []);
 
   return (
     <div className={styles.favoriteModule}>
-      <div className={styles.hero}>
-        <span>Destaque atual</span>
-        <strong>{selected}</strong>
+      <div
+        className={`${styles.dropZone} ${isDragging ? styles.dropZoneActive : ''}`}
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+      >
+        {isDragging ? (
+          <div className={styles.dropMessage}>
+            <span>Solte os arquivos aqui</span>
+          </div>
+        ) : (
+          <div className={styles.emptyState}>
+            <span>Arraste e solte arquivos .exe ou jogos Steam aqui</span>
+          </div>
+        )}
       </div>
-
-      <div className={styles.grid}>
-        {visibleItems.map((item) => (
-          <button
-            key={item}
-            type="button"
-            data-favorite-id={item}
-            className={clsx(
-              item === selected ? styles.activeCard : styles.card,
-              draggingFavorite === item && styles.draggingCard,
-            )}
-            onPointerDown={(event) => handleFavoritePointerDown(event, item)}
-            onClick={() => handleFavoriteClick(item)}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-
-      {dragGhost}
     </div>
   );
 }

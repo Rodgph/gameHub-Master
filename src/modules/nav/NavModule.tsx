@@ -1,6 +1,8 @@
 import { useDraggable } from '@dnd-kit/core';
+import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createPortal } from 'react-dom';
-import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { DragEvent as ReactDragEvent, JSX, PointerEvent as ReactPointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   beginNavCompactDrag,
@@ -12,8 +14,17 @@ import {
   serializeNavCompactDragPayload,
   serializeNavCompactDragTextPayload,
 } from '../../app/domain/navCompactDrag';
-import { MODULE_TYPES, type ModuleType } from '../../app/domain/moduleTypes';
+import { getModuleTypeDefinition, MODULE_TYPES, type ModuleType } from '../../app/domain/moduleTypes';
+import type { ModuleInstance } from '../../app/domain/workspace';
+import { BrowserModule } from '../browser/BrowserModule';
+import { ChatModule } from '../chat/ChatModule';
+import { FavoriteModule } from '../favorite/FavoriteModule';
+import { FeedModule } from '../feed/FeedModule';
+import { FilmsModule } from '../films/FilmsModule';
+import { LivestreamModule } from '../livestream/LivestreamModule';
+import { MusicModule } from '../music/MusicModule';
 import type { ModuleComponentProps } from '../types';
+import { VideosModule } from '../videos/VideosModule';
 import NavEssentials, { type NavEssentialItem } from './NavEssentials';
 import styles from './NavModule.module.css';
 
@@ -83,8 +94,37 @@ interface CompactPreviewOverlayProps {
   anchorRect: DOMRect;
   navViewportRect: DOMRect | null;
   width: number;
+  moduleConfig: Record<string, unknown>;
+  onModuleConfigChange: (compactInstanceId: string, patch: Record<string, unknown>) => void;
   onWidthCommit: (compactInstanceId: string, width: number) => void;
 }
+
+interface CompactControlsIndicatorProps {
+  navInstanceId: string;
+  entry: NavCompactEntry;
+  active: boolean;
+  draggable: boolean;
+  settingsActive: boolean;
+  onActivate: (compactInstanceId: string) => void;
+  onToggleSettings: () => void;
+  onMinimize: () => void;
+  onToggleMaximize: () => void;
+  onClose: () => void;
+  setIndicatorRef: (compactInstanceId: string, node: HTMLDivElement | null) => void;
+}
+
+type PreviewModuleComponent = (props: ModuleComponentProps) => JSX.Element;
+
+const COMPACT_PREVIEW_COMPONENTS: Partial<Record<ModuleType, PreviewModuleComponent>> = {
+  chat: ChatModule,
+  feed: FeedModule,
+  music: MusicModule,
+  livestream: LivestreamModule,
+  videos: VideosModule,
+  films: FilmsModule,
+  browser: BrowserModule,
+  favorite: FavoriteModule,
+};
 
 const COMPACT_INDICATOR_MIN_HEIGHT = 30;
 const COMPACT_INDICATOR_DEFAULT_HEIGHT = 400;
@@ -95,7 +135,7 @@ const COMPACT_PREVIEW_MAX_WIDTH = 760;
 const COMPACT_PREVIEW_GAP = 10;
 const VIEWPORT_MARGIN = 12;
 const MIN_VISIBLE_PREVIEW_WIDTH = 120;
-const PREVIEW_HIDE_WIDTH = 50;
+const PREVIEW_HIDE_WIDTH = COMPACT_PREVIEW_MIN_WIDTH;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -145,6 +185,35 @@ function readCompactHeights(value: unknown): Record<string, number> {
     heights[instanceId] = normalizeStoredCompactHeight(height);
   });
   return heights;
+}
+
+function readCompactControlSettings(value: unknown): Record<string, boolean> {
+  if (!isObject(value)) {
+    return {};
+  }
+
+  const flags: Record<string, boolean> = {};
+  Object.entries(value).forEach(([instanceId, enabled]) => {
+    if (enabled === true) {
+      flags[instanceId] = true;
+    }
+  });
+  return flags;
+}
+
+function readCompactModuleConfigs(value: unknown): Record<string, Record<string, unknown>> {
+  if (!isObject(value)) {
+    return {};
+  }
+
+  const configs: Record<string, Record<string, unknown>> = {};
+  Object.entries(value).forEach(([instanceId, config]) => {
+    if (!isObject(config)) {
+      return;
+    }
+    configs[instanceId] = { ...config };
+  });
+  return configs;
 }
 
 function clampPreviewWidthToAvailableSpace(desiredWidth: number, maxAvailableWidth: number): number {
@@ -394,9 +463,9 @@ function CompactNavIndicator({
       const nodeRect = indicatorNodeRef.current?.getBoundingClientRect();
       const available = nodeRect
         ? Math.max(
-            nodeRect.left - COMPACT_PREVIEW_GAP - VIEWPORT_MARGIN,
-            window.innerWidth - (nodeRect.right + COMPACT_PREVIEW_GAP) - VIEWPORT_MARGIN,
-          )
+          nodeRect.left - COMPACT_PREVIEW_GAP - VIEWPORT_MARGIN,
+          window.innerWidth - (nodeRect.right + COMPACT_PREVIEW_GAP) - VIEWPORT_MARGIN,
+        )
         : window.innerWidth - VIEWPORT_MARGIN * 2;
       const nextWidth = clampPreviewWidthToAvailableSpace(rawWidth, available);
       setDraftWidth(nextWidth);
@@ -412,9 +481,9 @@ function CompactNavIndicator({
       const nodeRect = indicatorNodeRef.current?.getBoundingClientRect();
       const available = nodeRect
         ? Math.max(
-            nodeRect.left - COMPACT_PREVIEW_GAP - VIEWPORT_MARGIN,
-            window.innerWidth - (nodeRect.right + COMPACT_PREVIEW_GAP) - VIEWPORT_MARGIN,
-          )
+          nodeRect.left - COMPACT_PREVIEW_GAP - VIEWPORT_MARGIN,
+          window.innerWidth - (nodeRect.right + COMPACT_PREVIEW_GAP) - VIEWPORT_MARGIN,
+        )
         : window.innerWidth - VIEWPORT_MARGIN * 2;
       const finalWidth = clampPreviewWidthToAvailableSpace(draftWidth ?? session.startWidth, available);
       widthResizeSessionRef.current = null;
@@ -478,11 +547,149 @@ function CompactNavIndicator({
   );
 }
 
+function CompactControlsIndicator({
+  navInstanceId,
+  entry,
+  active,
+  draggable,
+  settingsActive,
+  onActivate,
+  onToggleSettings,
+  onMinimize,
+  onToggleMaximize,
+  onClose,
+  setIndicatorRef,
+}: CompactControlsIndicatorProps) {
+  const dragData: NavCompactDraggableData = {
+    kind: 'nav-compact',
+    navInstanceId,
+    compactInstanceId: entry.instanceId,
+    title: entry.title,
+    shortLabel: entry.shortLabel,
+  };
+
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: createNavCompactDraggableId(navInstanceId, entry.instanceId),
+    data: dragData,
+    disabled: !draggable,
+  });
+
+  const setRefs = useCallback((node: HTMLDivElement | null) => {
+    setNodeRef(node);
+    setIndicatorRef(entry.instanceId, node);
+  }, [entry.instanceId, setIndicatorRef, setNodeRef]);
+
+  const handleNativeDragStart = (event: ReactDragEvent<HTMLDivElement>) => {
+    if (!draggable) {
+      return;
+    }
+
+    const payload = {
+      navInstanceId,
+      compactInstanceId: entry.instanceId,
+    };
+
+    beginNavCompactDrag(payload);
+    event.dataTransfer.effectAllowed = 'move';
+    const serializedPayload = serializeNavCompactDragPayload(payload);
+    event.dataTransfer.setData(NAV_COMPACT_DRAG_MIME, serializedPayload);
+    event.dataTransfer.setData(NAV_COMPACT_DRAG_TEXT_MIME, serializedPayload);
+    event.dataTransfer.setData('text/plain', serializeNavCompactDragTextPayload(payload));
+  };
+
+  const handleNativeDragEnd = () => {
+    endNavCompactDrag();
+  };
+
+  return (
+    <div
+      ref={setRefs}
+      className={`${styles.compactControls} ${active ? styles.compactControlsActive : ''} ${isDragging ? styles.compactItemDragging : ''}`.trim()}
+      title={`Controles do app (${entry.title})`}
+      aria-label={`Controles do app: ${entry.title}`}
+      data-nav-compact-drag="true"
+      draggable={draggable}
+      onDragStart={handleNativeDragStart}
+      onDragEnd={handleNativeDragEnd}
+      onClick={() => onActivate(entry.instanceId)}
+      {...attributes}
+      {...listeners}
+    >
+      <button
+        type="button"
+        data-control="minimize"
+        className={styles.compactControlButton}
+        title="Minimizar"
+        aria-label="Minimizar"
+        draggable={false}
+        onDragStart={(event) => event.preventDefault()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onMinimize();
+        }}
+      >
+        🗕
+      </button>
+      <button
+        type="button"
+        data-control="maximize"
+        className={styles.compactControlButton}
+        title="Maximizar/Restaurar"
+        aria-label="Maximizar/Restaurar"
+        draggable={false}
+        onDragStart={(event) => event.preventDefault()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggleMaximize();
+        }}
+      >
+        🗖
+      </button>
+      <button
+        type="button"
+        data-control="close"
+        className={`${styles.compactControlButton} ${styles.compactControlButtonDanger}`.trim()}
+        title="Fechar"
+        aria-label="Fechar"
+        draggable={false}
+        onDragStart={(event) => event.preventDefault()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onClose();
+        }}
+      >
+        ✕
+      </button>
+      <button
+        type="button"
+        data-control="settings"
+        className={`${styles.compactControlButton} ${settingsActive ? styles.compactControlButtonActive : ''}`.trim()}
+        title="Settings"
+        aria-label="Settings"
+        draggable={false}
+        onDragStart={(event) => event.preventDefault()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggleSettings();
+        }}
+      >
+        ⚙️
+      </button>
+    </div>
+  );
+}
+
 function CompactPreviewOverlay({
   entry,
   anchorRect,
   navViewportRect,
   width,
+  moduleConfig,
+  onModuleConfigChange,
   onWidthCommit,
 }: CompactPreviewOverlayProps) {
   const [draftWidth, setDraftWidth] = useState<number | null>(null);
@@ -493,11 +700,35 @@ function CompactPreviewOverlay({
   } | null>(null);
 
   const targetWidth = draftWidth ?? width;
+  const PreviewComponent = COMPACT_PREVIEW_COMPONENTS[entry.moduleType];
+  const previewInstance = useMemo<ModuleInstance>(() => ({
+    id: entry.instanceId,
+    type: entry.moduleType,
+    title: entry.title,
+    mode: 'dock',
+    dockOrder: 0,
+    widgetBounds: {
+      x: 0,
+      y: 0,
+      width: 420,
+      height: 280,
+    },
+    isClosed: false,
+    config: moduleConfig,
+    createdAt: 0,
+  }), [entry.instanceId, entry.moduleType, entry.title, moduleConfig]);
+  const handlePreviewConfigChange = useCallback(
+    (patch: Record<string, unknown>) => {
+      onModuleConfigChange(entry.instanceId, patch);
+    },
+    [entry.instanceId, onModuleConfigChange],
+  );
   const placement = useMemo(
     () => resolvePreviewPlacement(anchorRect, navViewportRect, targetWidth),
     [anchorRect, navViewportRect, targetWidth],
   );
   const hidePreview = placement.width <= PREVIEW_HIDE_WIDTH;
+  const renderPreviewContent = !hidePreview;
   const previewWidthHandleOnLeft = placement.opensLeft;
 
   const beginWidthResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -575,7 +806,19 @@ function CompactPreviewOverlay({
     >
       <div className={styles.compactPreviewHeader}>{entry.title}</div>
       <div className={styles.compactPreviewBody}>
-        <span>{`Modulo ${entry.moduleType} compactado no Nav`}</span>
+        {renderPreviewContent && PreviewComponent ? (
+          <div className={styles.compactPreviewModule}>
+            <PreviewComponent
+              instance={previewInstance}
+              mode="dock"
+              onConfigChange={handlePreviewConfigChange}
+            />
+          </div>
+        ) : renderPreviewContent ? (
+          <span className={styles.compactPreviewFallback}>
+            {`Modulo ${getModuleTypeDefinition(entry.moduleType).title} compactado no Nav`}
+          </span>
+        ) : null}
       </div>
       <button
         type="button"
@@ -604,6 +847,14 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
     () => readCompactHeights(instance.config.compactHeights),
     [instance.config.compactHeights],
   );
+  const compactControlSettings = useMemo(
+    () => readCompactControlSettings(instance.config.compactControlSettings),
+    [instance.config.compactControlSettings],
+  );
+  const compactModuleConfigs = useMemo(
+    () => readCompactModuleConfigs(instance.config.compactModuleConfigs),
+    [instance.config.compactModuleConfigs],
+  );
   const compactDraggable = mode === 'dock';
   const navListRef = useRef<HTMLElement | null>(null);
   const indicatorRefs = useRef(new Map<string, HTMLDivElement>());
@@ -611,6 +862,13 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
   const [navViewportRect, setNavViewportRect] = useState<DOMRect | null>(null);
   const [compactWidthDrafts, setCompactWidthDrafts] = useState<Record<string, number>>({});
   const navSide = useMemo(() => resolveNavSide(navViewportRect), [navViewportRect]);
+  const getActiveWindow = useCallback(() => {
+    try {
+      return getCurrentWindow();
+    } catch {
+      return null;
+    }
+  }, []);
 
   const configActiveCompactId = typeof instance.config.compactActiveId === 'string'
     ? instance.config.compactActiveId
@@ -691,6 +949,76 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
     onConfigChange({ compactActiveId: compactInstanceId });
   };
 
+  const invokeWindowCommand = useCallback((command: 'app_minimize' | 'app_toggle_maximize' | 'app_close') => {
+    void invoke(command).catch((error) => {
+      console.error(`[NavModule] Falha ao executar ${command}`, error);
+    });
+  }, []);
+
+  const handleCompactControlsMinimize = useCallback(() => {
+    const activeWindow = getActiveWindow();
+    if (!activeWindow) {
+      invokeWindowCommand('app_minimize');
+      return;
+    }
+
+    void activeWindow.minimize().catch((error) => {
+      console.error('[NavModule] Falha ao minimizar janela', error);
+      invokeWindowCommand('app_minimize');
+    });
+  }, [getActiveWindow, invokeWindowCommand]);
+
+  const handleCompactControlsToggleMaximize = useCallback(() => {
+    const activeWindow = getActiveWindow();
+    if (!activeWindow) {
+      invokeWindowCommand('app_toggle_maximize');
+      return;
+    }
+
+    void activeWindow.toggleMaximize().catch((error) => {
+      console.error('[NavModule] Falha ao alternar maximizar', error);
+      invokeWindowCommand('app_toggle_maximize');
+    });
+  }, [getActiveWindow, invokeWindowCommand]);
+
+  const handleCompactControlsClose = useCallback(() => {
+    const activeWindow = getActiveWindow();
+    if (activeWindow) {
+      void activeWindow.close().catch((error) => {
+        console.error('[NavModule] Falha ao fechar janela', error);
+        invokeWindowCommand('app_close');
+      });
+      return;
+    }
+
+    invokeWindowCommand('app_close');
+    window.close();
+  }, [getActiveWindow, invokeWindowCommand]);
+
+  const handleCompactControlsSettings = useCallback((compactInstanceId: string) => {
+    const nextSetting = compactControlSettings[compactInstanceId] !== true;
+    onConfigChange({
+      compactControlSettings: {
+        ...compactControlSettings,
+        [compactInstanceId]: nextSetting,
+      },
+      compactActiveId: compactInstanceId,
+    });
+  }, [compactControlSettings, onConfigChange]);
+
+  const handleCompactPreviewConfigChange = useCallback((compactInstanceId: string, patch: Record<string, unknown>) => {
+    const currentCompactConfig = compactModuleConfigs[compactInstanceId] ?? {};
+    onConfigChange({
+      compactModuleConfigs: {
+        ...compactModuleConfigs,
+        [compactInstanceId]: {
+          ...currentCompactConfig,
+          ...patch,
+        },
+      },
+    });
+  }, [compactModuleConfigs, onConfigChange]);
+
   useEffect(() => {
     if (activeCompactId !== configActiveCompactId) {
       onConfigChange({ compactActiveId: activeCompactId });
@@ -719,45 +1047,66 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
       <nav className={styles.navList} ref={navListRef}>
         <NavEssentials items={essentials} />
 
-        {compactEntries.length > 0 ? <div className={styles.compactDivider} aria-hidden /> : null}
-
         {compactEntries.map((entry) => (
-          <CompactNavIndicator
-            key={entry.instanceId}
-            navInstanceId={instance.id}
-            entry={entry}
-            active={entry.instanceId === activeCompactId}
-            navSide={navSide}
-            width={compactWidthDrafts[entry.instanceId] ?? compactWidths[entry.instanceId] ?? COMPACT_PREVIEW_INITIAL_WIDTH}
-            height={compactHeights[entry.instanceId] ?? COMPACT_INDICATOR_DEFAULT_HEIGHT}
-            draggable={compactDraggable}
-            onActivate={handleActivateCompact}
-            onWidthDraftChange={handleCompactWidthDraftChange}
-            onWidthCommit={handleCompactWidthCommit}
-            onHeightCommit={handleCompactHeightCommit}
-            setIndicatorRef={setIndicatorRef}
-          />
+          entry.moduleType === 'controls'
+            ? (
+              <CompactControlsIndicator
+                key={entry.instanceId}
+                navInstanceId={instance.id}
+                entry={entry}
+                active={entry.instanceId === activeCompactId}
+                draggable={compactDraggable}
+                settingsActive={compactControlSettings[entry.instanceId] === true}
+                onActivate={handleActivateCompact}
+                onToggleSettings={() => handleCompactControlsSettings(entry.instanceId)}
+                onMinimize={handleCompactControlsMinimize}
+                onToggleMaximize={handleCompactControlsToggleMaximize}
+                onClose={handleCompactControlsClose}
+                setIndicatorRef={setIndicatorRef}
+              />
+            )
+            : (
+              <CompactNavIndicator
+                key={entry.instanceId}
+                navInstanceId={instance.id}
+                entry={entry}
+                active={entry.instanceId === activeCompactId}
+                navSide={navSide}
+                width={compactWidthDrafts[entry.instanceId] ?? compactWidths[entry.instanceId] ?? COMPACT_PREVIEW_INITIAL_WIDTH}
+                height={compactHeights[entry.instanceId] ?? COMPACT_INDICATOR_DEFAULT_HEIGHT}
+                draggable={compactDraggable}
+                onActivate={handleActivateCompact}
+                onWidthDraftChange={handleCompactWidthDraftChange}
+                onWidthCommit={handleCompactWidthCommit}
+                onHeightCommit={handleCompactHeightCommit}
+                setIndicatorRef={setIndicatorRef}
+              />
+            )
         ))}
       </nav>
 
       {mode === 'dock'
-        ? compactEntries.map((entry) => {
-            const anchorRect = anchorRectMap[entry.instanceId];
-            if (!anchorRect) {
-              return null;
-            }
+        ? compactEntries
+          .filter((entry) => entry.moduleType !== 'controls' && entry.instanceId === activeCompactId)
+          .map((entry) => {
+          const anchorRect = anchorRectMap[entry.instanceId];
+          if (!anchorRect) {
+            return null;
+          }
 
-            return (
-              <CompactPreviewOverlay
-                key={`preview-${entry.instanceId}`}
-                entry={entry}
-                anchorRect={anchorRect}
-                navViewportRect={navViewportRect}
-                width={compactWidthDrafts[entry.instanceId] ?? compactWidths[entry.instanceId] ?? COMPACT_PREVIEW_INITIAL_WIDTH}
-                onWidthCommit={handleCompactWidthCommit}
-              />
-            );
-          })
+          return (
+            <CompactPreviewOverlay
+              key={`preview-${entry.instanceId}`}
+              entry={entry}
+              anchorRect={anchorRect}
+              navViewportRect={navViewportRect}
+              width={compactWidthDrafts[entry.instanceId] ?? compactWidths[entry.instanceId] ?? COMPACT_PREVIEW_INITIAL_WIDTH}
+              moduleConfig={compactModuleConfigs[entry.instanceId] ?? {}}
+              onModuleConfigChange={handleCompactPreviewConfigChange}
+              onWidthCommit={handleCompactWidthCommit}
+            />
+          );
+        })
         : null}
     </div>
   );

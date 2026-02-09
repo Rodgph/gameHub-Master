@@ -1,75 +1,60 @@
 ﻿.favoriteModule {
   display: flex;
-  flex: 1;
-  min-height: 0;
   flex-direction: column;
-  gap: 12px;
+  width: 100%;
+  height: 100%;
+  background: #0a0a0a;
+  color: #ffffff;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
-.hero {
-  border-radius: 14px;
-  background: linear-gradient(145deg, rgba(76, 121, 255, 0.34), rgba(20, 25, 42, 0.95));
-  border: 1px solid rgba(130, 164, 255, 0.28);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.hero span {
-  font-size: 0.75rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #b5c6ff;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+.dropZone {
   flex: 1;
-  min-height: 0;
-}
-
-.card,
-.activeCard {
+  border: 2px dashed rgba(255, 255, 255, 0.3);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: rgba(255, 255, 255, 0.06);
-  color: #eef2ff;
-  padding: 10px;
-  text-align: left;
-  cursor: grab;
-  touch-action: none;
-}
-
-.activeCard {
-  border-color: rgba(126, 172, 255, 0.9);
-  background: rgba(63, 113, 202, 0.25);
-}
-
-.draggingCard {
-  opacity: 0.36;
-}
-
-.favoriteDragGhost {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 1500;
-  pointer-events: none;
-  border-radius: 12px;
-  border: 1px solid rgba(152, 196, 255, 0.85);
-  background: rgba(19, 43, 79, 0.95);
-  color: #eff5ff;
-  padding: 10px;
-  box-shadow: 0 12px 24px rgba(4, 7, 16, 0.35);
+  background: rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  min-height: 200px;
 }
 
-.favoriteDragGhost strong {
-  font-size: 0.84rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+.dropZoneActive {
+  border-color: rgba(59, 130, 246, 0.8);
+  background: rgba(59, 130, 246, 0.1);
+  transform: scale(1.02);
+}
+
+.emptyState {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 1rem;
+  padding: 20px;
+}
+
+.appCount {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.dropMessage {
+  text-align: center;
+  color: #3b82f6;
+  font-size: 1.1rem;
+  font-weight: 600;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { 
+    opacity: 1; 
+    transform: scale(1);
+  }
+  50% { 
+    opacity: 0.8; 
+    transform: scale(1.02);
+  }
 }

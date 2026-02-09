@@ -23,3 +23,28 @@ button,
 input {
   font: inherit;
 }
+
+/* Estilos para widgets - totalmente transparente */
+body[data-view="widget"] {
+  border: none;
+  border-radius: 8px;
+  position: relative;
+}
+
+body[data-view="widget"]:hover {
+  border: none;
+}
+
+/* Garante que menus de contexto fiquem acima de tudo */
+[role="menu"],
+.context-menu,
+.dropdown-menu {
+  z-index: 9999 !important;
+  position: fixed !important;
+}
+
+/* Garante que navegadores fiquem abaixo de menus */
+.webFrame,
+.browserModule {
+  z-index: 1 !important;
+}

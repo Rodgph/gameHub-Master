@@ -1,0 +1,65 @@
+.controlsModule {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: auto;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.controlButton {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #9bb7e8;
+  color: #111827;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.controlButton[data-control='minimize'] {
+  background: #00ff66;
+  color: #08210d;
+}
+
+.controlButton[data-control='maximize'] {
+  background: #2f7bff;
+  color: #fff;
+}
+
+.controlButton[data-control='close'] {
+  background: #c7001b;
+  color: #fff;
+}
+
+.controlButton[data-control='settings'] {
+  background: #888888;
+  color: #fff;
+}
+
+.controlButton:hover {
+  filter: brightness(1.08);
+}
+
+.controlButtonDanger {
+  background: #c7001b;
+  color: #fff;
+}
+
+.controlButtonDanger:hover {
+  filter: brightness(1.08);
+}
+
+.controlButtonActive {
+  background: #888888;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}

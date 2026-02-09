@@ -1,5 +1,25 @@
 use tauri::Manager;
 
+#[tauri::command]
+fn app_minimize(window: tauri::Window) -> Result<(), String> {
+  window.minimize().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn app_toggle_maximize(window: tauri::Window) -> Result<(), String> {
+  let maximized = window.is_maximized().map_err(|error| error.to_string())?;
+  if maximized {
+    window.unmaximize().map_err(|error| error.to_string())
+  } else {
+    window.maximize().map_err(|error| error.to_string())
+  }
+}
+
+#[tauri::command]
+fn app_close(window: tauri::Window) -> Result<(), String> {
+  window.close().map_err(|error| error.to_string())
+}
+
 #[cfg(target_os = "windows")]
 fn remove_window_halo(hwnd: windows::Win32::Foundation::HWND) {
   use std::ffi::c_void;
@@ -63,6 +83,11 @@ fn remove_window_halo(hwnd: windows::Win32::Foundation::HWND) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .invoke_handler(tauri::generate_handler![
+      app_minimize,
+      app_toggle_maximize,
+      app_close,
+    ])
     .on_window_event(|window, event| {
       #[cfg(target_os = "windows")]
       if let tauri::WindowEvent::Focused(_) = event {

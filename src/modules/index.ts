@@ -2,6 +2,7 @@
 import type { ModuleType } from '../app/domain/moduleTypes';
 import { BrowserModule } from './browser/BrowserModule';
 import { ChatModule } from './chat/ChatModule';
+import { ControlsModule } from './controls/ControlsModule';
 import { FavoriteModule } from './favorite/FavoriteModule';
 import { FeedModule } from './feed/FeedModule';
 import { FilmsModule } from './films/FilmsModule';
@@ -22,5 +23,6 @@ export const moduleComponents: Record<ModuleType, ModuleComponent> = {
   films: FilmsModule,
   browser: BrowserModule,
   favorite: FavoriteModule,
+  controls: ControlsModule,
   nav: NavModule,
 };

@@ -7,6 +7,7 @@
   'films',
   'browser',
   'favorite',
+  'controls',
   'nav',
 ] as const;
 
@@ -28,6 +29,7 @@ export interface ModuleTypeDefinition {
   widgetMaxHeight?: number;
   dockMinWidth?: number;
   dockMinHeight?: number;
+  alwaysOnTop?: boolean;
 }
 
 export const MODULE_TYPE_DEFINITIONS: Record<ModuleType, ModuleTypeDefinition> = {
@@ -41,10 +43,11 @@ export const MODULE_TYPE_DEFINITIONS: Record<ModuleType, ModuleTypeDefinition> =
     widgetStartWidth: 520,
     widgetStartHeight: 660,
     dockMinWidth: 400,
+    alwaysOnTop: true,
   },
   feed: {
     type: 'feed',
-    title: 'Community',
+    title: 'Feed',
     category: 'community',
     widgetBehavior: 'standard',
     widgetMinWidth: 400,
@@ -75,7 +78,7 @@ export const MODULE_TYPE_DEFINITIONS: Record<ModuleType, ModuleTypeDefinition> =
     widgetStartWidth: 420,
     widgetStartHeight: 250,
     dockMinWidth: 420,
-    dockMinHeight: 260,
+    dockMinHeight: 350,
   },
   videos: {
     type: 'videos',
@@ -118,11 +121,25 @@ export const MODULE_TYPE_DEFINITIONS: Record<ModuleType, ModuleTypeDefinition> =
     category: 'media',
     widgetBehavior: 'standard',
     widgetMinWidth: 400,
-    widgetMinHeight: 375,
+    widgetMinHeight: 350,
     widgetStartWidth: 640,
-    widgetStartHeight: 420,
+    widgetStartHeight: 375,
     dockMinWidth: 420,
-    dockMinHeight: 375,
+    dockMinHeight: 350,
+    alwaysOnTop: false,
+  },
+  controls: {
+    type: 'controls',
+    title: 'App Controls',
+    category: 'navigation',
+    widgetBehavior: 'standard',
+    widgetMinWidth: 30,
+    widgetMinHeight: 90,
+    widgetStartWidth: 30,
+    widgetStartHeight: 120,
+    widgetMaxWidth: 30,
+    dockMinWidth: 30,
+    dockMinHeight: 90,
   },
   nav: {
     type: 'nav',
