@@ -106,6 +106,7 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
+  cursor: default;
 }
 
 .moduleDragHandle {
@@ -121,17 +122,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
+  cursor: default;
   touch-action: none;
 }
 
 .moduleDragHandle:hover {
   border-color: rgba(157, 203, 255, 0.74);
   background: rgba(25, 48, 88, 0.95);
-}
-
-.moduleDragHandle:active {
-  cursor: grabbing;
 }
 
 .moduleDragHandleGrip {
@@ -255,7 +252,7 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  z-index: 40;
+  z-index: 1320;
   display: grid;
   gap: 2px;
   padding: 7px 10px;
@@ -266,6 +263,17 @@
   pointer-events: none;
   transform: translateY(-1px);
   opacity: 0.84;
+}
+
+.compactDropSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 1310;
+  pointer-events: none;
+}
+
+:global(body.nav-compact-native-drag) .compactDropSurface {
+  pointer-events: auto;
 }
 
 .compactRestoreHint strong {

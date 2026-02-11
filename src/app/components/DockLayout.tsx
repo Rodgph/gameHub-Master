@@ -14,8 +14,8 @@ import {
   useState,
 } from 'react';
 import {
+  endNavCompactDrag,
   getActiveNavCompactDragPayload,
-  hasNavCompactDragType,
   readNavCompactDragPayload,
   type NavCompactDragPayload,
 } from '../domain/navCompactDrag';
@@ -43,7 +43,7 @@ import styles from './DockLayout.module.css';
 
 const EMPTY_LEAF_MIN_WIDTH = 180;
 const EMPTY_LEAF_MIN_HEIGHT = 140;
-const SPLIT_RESIZE_GUTTER = 8;
+const SPLIT_RESIZE_GUTTER = 10;
 const DRAG_OVERLAY_OFFSET = 14;
 
 interface DockLayoutProps {
@@ -211,14 +211,22 @@ function getNodeMinSize(
 
   if (node.direction === 'row') {
     if (axis === 'width') {
-      return getNodeMinSize(node.a, axis, instanceById) + getNodeMinSize(node.b, axis, instanceById);
+      return (
+        getNodeMinSize(node.a, axis, instanceById)
+        + SPLIT_RESIZE_GUTTER
+        + getNodeMinSize(node.b, axis, instanceById)
+      );
     }
 
     return Math.max(getNodeMinSize(node.a, axis, instanceById), getNodeMinSize(node.b, axis, instanceById));
   }
 
   if (axis === 'height') {
-    return getNodeMinSize(node.a, axis, instanceById) + getNodeMinSize(node.b, axis, instanceById);
+    return (
+      getNodeMinSize(node.a, axis, instanceById)
+      + SPLIT_RESIZE_GUTTER
+      + getNodeMinSize(node.b, axis, instanceById)
+    );
   }
 
   return Math.max(getNodeMinSize(node.a, axis, instanceById), getNodeMinSize(node.b, axis, instanceById));
@@ -240,7 +248,10 @@ function resolveSplitRatioBounds(
   maxRatio = clamp(maxRatio - guard, 0.05, 0.95);
 
   if (minRatio > maxRatio) {
-    const locked = clamp(splitNode.ratio, 0.05, 0.95);
+    // Quando a área disponível é menor que o mínimo combinado, travamos no melhor compromisso
+    // proporcional entre os dois lados, em vez de manter um ratio extremo anterior.
+    const denominator = Math.max(minA + minB, 1);
+    const locked = clamp(minA / denominator, 0.05, 0.95);
     return {
       minRatio: locked,
       maxRatio: locked,
@@ -308,15 +319,15 @@ function resolveBranchLayoutPresentation(
         : styles.layoutBranchFixedRailY,
       style: direction === 'row'
         ? {
-            flexBasis: `${branchFixedSize}px`,
-            minWidth: `${branchFixedSize}px`,
-            maxWidth: `${branchFixedSize}px`,
-          }
+          flexBasis: `${branchFixedSize}px`,
+          minWidth: `${branchFixedSize}px`,
+          maxWidth: `${branchFixedSize}px`,
+        }
         : {
-            flexBasis: `${branchFixedSize}px`,
-            minHeight: `${branchFixedSize}px`,
-            maxHeight: `${branchFixedSize}px`,
-          },
+          flexBasis: `${branchFixedSize}px`,
+          minHeight: `${branchFixedSize}px`,
+          maxHeight: `${branchFixedSize}px`,
+        },
     };
   }
 
@@ -545,7 +556,7 @@ export default function DockLayout({
   }, [clearModuleDrag, commitLayoutTree, dockRef, onConvertDockToWidget, onDockInstanceIntoNav]);
 
   const beginModuleDrag = useCallback((
-    event: ReactPointerEvent<HTMLButtonElement>,
+    event: ReactPointerEvent<HTMLElement>,
     leafId: string,
     moduleId: string,
   ) => {
@@ -598,11 +609,19 @@ export default function DockLayout({
     }
 
     const bounds = resolveSplitRatioBounds(splitNode, splitSize, instanceByIdRef.current);
+    const startRatio = clamp(splitNode.ratio, bounds.minRatio, bounds.maxRatio);
+
+    if (startRatio !== splitNode.ratio) {
+      const normalizedTree = updateSplitRatio(layoutTreeRef.current, splitId, startRatio);
+      layoutTreeRef.current = normalizedTree;
+      setLayoutTreeState(normalizedTree);
+    }
+
     splitResizeRef.current = {
       splitId,
       direction,
       startPointer: direction === 'row' ? event.clientX : event.clientY,
-      startRatio: splitNode.ratio,
+      startRatio,
       splitSize,
       minRatio: bounds.minRatio,
       maxRatio: bounds.maxRatio,
@@ -674,35 +693,30 @@ export default function DockLayout({
     setCompactDragState(null);
   }, []);
 
-  const handleNativeCompactDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
-    const transfer = event.dataTransfer;
-    if (!transfer || !hasNavCompactDragType(transfer)) {
-      return;
-    }
-
-    const payload = getActiveNavCompactDragPayload() ?? readNavCompactDragPayload(transfer);
-    if (!payload) {
-      return;
-    }
-
-    const point = {
-      x: event.clientX,
-      y: event.clientY,
-    };
+  const resolveCompactDropTarget = useCallback((point: { x: number; y: number }) => {
     const insideDock = dockRef.current
       ? isPointInsideRect(point, dockRef.current.getBoundingClientRect())
       : false;
-
-    if (!insideDock) {
-      clearCompactDragState();
-      return;
-    }
 
     const hit = hitTestLeaf(point.x, point.y);
     const targetLeaf = hit ? findLeafById(layoutTreeRef.current, hit.leafId) : null;
     const dockHint = hit
       ? detectDockHint(hit.rect, point.x, point.y, targetLeaf?.moduleId !== null)
       : null;
+
+    return {
+      insideDock,
+      hit,
+      dockHint,
+    };
+  }, [dockRef, hitTestLeaf]);
+
+  const updateCompactDragPreview = useCallback((payload: NavCompactDragPayload, point: { x: number; y: number }) => {
+    const { insideDock, hit, dockHint } = resolveCompactDropTarget(point);
+    if (!insideDock) {
+      clearCompactDragState();
+      return false;
+    }
 
     setCompactDragState({
       payload,
@@ -712,8 +726,59 @@ export default function DockLayout({
       dockHint,
     });
 
+    return true;
+  }, [clearCompactDragState, resolveCompactDropTarget]);
+
+  const performCompactDrop = useCallback((payload: NavCompactDragPayload, point: { x: number; y: number }) => {
+    const { insideDock, hit, dockHint } = resolveCompactDropTarget(point);
+    if (!insideDock) {
+      clearCompactDragState();
+      document.body.classList.remove('nav-compact-native-drag');
+      endNavCompactDrag();
+      return false;
+    }
+
+    let nextTree = removeModuleFromLayout(layoutTreeRef.current, payload.compactInstanceId);
+    if (hit?.leafId) {
+      const insertionLeaf = findLeafById(nextTree, hit.leafId);
+      if (!insertionLeaf) {
+        nextTree = insertModuleIntoLayout(nextTree, payload.compactInstanceId, dockHint ?? 'right');
+      } else if (insertionLeaf.moduleId === null) {
+        nextTree = setLeafModule(nextTree, insertionLeaf.id, payload.compactInstanceId);
+      } else {
+        nextTree = splitLeafWithModule(nextTree, insertionLeaf.id, payload.compactInstanceId, dockHint ?? 'right');
+      }
+    } else {
+      nextTree = insertModuleIntoLayout(nextTree, payload.compactInstanceId, dockHint ?? 'right');
+    }
+
+    commitLayoutTree(nextTree);
+    onRestoreModuleFromNav(payload.navInstanceId, payload.compactInstanceId);
+    clearCompactDragState();
+    document.body.classList.remove('nav-compact-native-drag');
+    endNavCompactDrag();
+    return true;
+  }, [clearCompactDragState, commitLayoutTree, onRestoreModuleFromNav, resolveCompactDropTarget]);
+
+  const handleNativeCompactDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
+    const transfer = event.dataTransfer;
+    const payload = getActiveNavCompactDragPayload() ?? (transfer ? readNavCompactDragPayload(transfer) : null);
+    if (!payload) {
+      return;
+    }
+
+    const accepted = updateCompactDragPreview(payload, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+    if (!accepted) {
+      return;
+    }
+
     event.preventDefault();
-    transfer.dropEffect = 'move';
+    if (transfer) {
+      transfer.dropEffect = 'move';
+    }
   };
 
   const handleNativeCompactDragLeave = (event: ReactDragEvent<HTMLDivElement>) => {
@@ -736,46 +801,75 @@ export default function DockLayout({
       return;
     }
 
-    const point = {
+    const accepted = performCompactDrop(payload, {
       x: event.clientX,
       y: event.clientY,
-    };
-    const insideDock = dockRef.current
-      ? isPointInsideRect(point, dockRef.current.getBoundingClientRect())
-      : false;
-
-    if (!insideDock) {
-      clearCompactDragState();
+    });
+    if (!accepted) {
       return;
     }
 
     event.preventDefault();
     event.stopPropagation();
-
-    const hit = hitTestLeaf(point.x, point.y);
-    const targetLeaf = hit ? findLeafById(layoutTreeRef.current, hit.leafId) : null;
-    const dockHint = hit
-      ? detectDockHint(hit.rect, point.x, point.y, targetLeaf?.moduleId !== null)
-      : null;
-
-    let nextTree = removeModuleFromLayout(layoutTreeRef.current, payload.compactInstanceId);
-    if (hit?.leafId) {
-      const insertionLeaf = findLeafById(nextTree, hit.leafId);
-      if (!insertionLeaf) {
-        nextTree = insertModuleIntoLayout(nextTree, payload.compactInstanceId, dockHint ?? 'right');
-      } else if (insertionLeaf.moduleId === null) {
-        nextTree = setLeafModule(nextTree, insertionLeaf.id, payload.compactInstanceId);
-      } else {
-        nextTree = splitLeafWithModule(nextTree, insertionLeaf.id, payload.compactInstanceId, dockHint ?? 'right');
-      }
-    } else {
-      nextTree = insertModuleIntoLayout(nextTree, payload.compactInstanceId, dockHint ?? 'right');
-    }
-
-    commitLayoutTree(nextTree);
-    onRestoreModuleFromNav(payload.navInstanceId, payload.compactInstanceId);
-    clearCompactDragState();
   };
+
+  useEffect(() => {
+    const handleWindowDragOver = (event: DragEvent) => {
+      const transfer = event.dataTransfer;
+      const payload = getActiveNavCompactDragPayload() ?? (transfer ? readNavCompactDragPayload(transfer) : null);
+      if (!payload) {
+        return;
+      }
+
+      const accepted = updateCompactDragPreview(payload, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      if (!accepted) {
+        return;
+      }
+
+      event.preventDefault();
+      if (transfer) {
+        transfer.dropEffect = 'move';
+      }
+    };
+
+    const handleWindowDrop = (event: DragEvent) => {
+      const transfer = event.dataTransfer;
+      const payload = getActiveNavCompactDragPayload() ?? (transfer ? readNavCompactDragPayload(transfer) : null);
+      if (!payload) {
+        return;
+      }
+
+      const accepted = performCompactDrop(payload, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      if (!accepted) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    const handleWindowDragEnd = () => {
+      clearCompactDragState();
+      document.body.classList.remove('nav-compact-native-drag');
+      endNavCompactDrag();
+    };
+
+    window.addEventListener('dragover', handleWindowDragOver, true);
+    window.addEventListener('drop', handleWindowDrop, true);
+    window.addEventListener('dragend', handleWindowDragEnd, true);
+
+    return () => {
+      window.removeEventListener('dragover', handleWindowDragOver, true);
+      window.removeEventListener('drop', handleWindowDrop, true);
+      window.removeEventListener('dragend', handleWindowDragEnd, true);
+    };
+  }, [clearCompactDragState, performCompactDrop, updateCompactDragPreview]);
 
   const activeDragInstance = dragState ? instanceById.get(dragState.moduleId) ?? null : null;
   const compactDragTargetLabel = compactDragState?.targetLeafId ? `Leaf ${compactDragState.targetLeafId}` : 'fora do dock';
@@ -803,17 +897,14 @@ export default function DockLayout({
           data-layout-leaf-id={node.id}
         >
           {leafInstance ? (
-            <div className={clsx(styles.moduleCard, classNameForDockType(leafInstance.type))}>
-              <button
-                type="button"
-                className={styles.moduleDragHandle}
-                aria-label={`Mover ${leafInstance.title}`}
-                title={`Mover ${leafInstance.title}`}
-                onPointerDown={(event) => beginModuleDrag(event, node.id, leafInstance.id)}
-              >
-                <span className={styles.moduleDragHandleGrip} />
-              </button>
-
+            <div
+              className={clsx(styles.moduleCard, classNameForDockType(leafInstance.type))}
+              onPointerDown={
+                leafInstance.type === 'nav'
+                  ? undefined
+                  : (event) => beginModuleDrag(event, node.id, leafInstance.id)
+              }
+            >
               <ModuleFrame
                 instanceId={leafInstance.id}
                 moduleType={leafInstance.type}
@@ -959,6 +1050,17 @@ export default function DockLayout({
           <span>{`Alvo: ${compactDragTargetLabel}`}</span>
         </div>
       ) : null}
+
+      <div
+        className={styles.compactDropSurface}
+        onDragEnter={handleNativeCompactDragOver}
+        onDragOverCapture={handleNativeCompactDragOver}
+        onDragOver={handleNativeCompactDragOver}
+        onDragLeave={handleNativeCompactDragLeave}
+        onDropCapture={handleNativeCompactDrop}
+        onDrop={handleNativeCompactDrop}
+        aria-hidden
+      />
 
       <div className={styles.layoutTree}>
         {renderLayoutNode(renderTree)}

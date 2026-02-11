@@ -33,6 +33,7 @@ import {
   type WidgetStatePayload,
 } from './widgetEvents';
 import { getWidgetUrl, getWidgetWindowLabel, isTauriRuntime } from './widgetRuntime';
+import { listenSearchAllCommand, type SearchAllProfileSummary } from './searchAllEvents';
 import styles from './GameHub.module.css';
 
 interface ContextMenuState {
@@ -84,7 +85,13 @@ function useViewportSize() {
   return size;
 }
 
-export default function GameHub() {
+interface GameHubProps {
+  userId: string;
+  onEditProfile: () => void;
+  onSignOut: () => Promise<void> | void;
+}
+
+export default function GameHub({ userId, onEditProfile, onSignOut }: GameHubProps) {
   const tauriRuntime = isTauriRuntime();
   const viewport = useViewportSize();
   const dockRef = useRef<HTMLDivElement | null>(null);
@@ -109,10 +116,12 @@ export default function GameHub() {
 
   useEffect(() => {
     let cancelled = false;
+    setHydrated(false);
+    setWorkspace(null);
 
     const hydrate = async () => {
       try {
-        const persisted = await loadPersistedWorkspace();
+        const persisted = await loadPersistedWorkspace(userId);
         const hydratedState = hydrateWorkspaceState(persisted) ?? createDefaultWorkspace();
         if (!cancelled) {
           setWorkspace(hydratedState);
@@ -134,15 +143,15 @@ export default function GameHub() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (!hydrated || !workspace) {
       return;
     }
 
-    void persistWorkspace(workspace);
-  }, [workspace, hydrated]);
+    void persistWorkspace(userId, workspace);
+  }, [workspace, hydrated, userId]);
 
   useEffect(() => {
     if (!tauriRuntime) {
@@ -362,6 +371,63 @@ export default function GameHub() {
     [mutateWorkspace],
   );
 
+  const openFeedProfileFromSearch = useCallback((profile: SearchAllProfileSummary) => {
+    mutateWorkspace((state) => {
+      const profileConfigPatch: Record<string, unknown> = {
+        feedActiveTab: 'profile',
+        profileId: profile.id,
+        profileUsername: profile.username,
+        profileDisplayName: profile.displayName,
+        profileAvatarUrl: profile.avatarUrl,
+      };
+
+      const openDockFeed = state.instances.find((instance) => (
+        instance.type === 'feed'
+        && instance.mode === 'dock'
+        && !instance.isClosed
+      ));
+
+      if (openDockFeed) {
+        return updateModuleConfig(state, openDockFeed.id, profileConfigPatch);
+      }
+
+      const openFeed = state.instances.find((instance) => (
+        instance.type === 'feed'
+        && !instance.isClosed
+      ));
+
+      if (openFeed) {
+        const dockedState = openFeed.mode === 'dock'
+          ? state
+          : setModuleMode(state, openFeed.id, 'dock');
+
+        return updateModuleConfig(dockedState, openFeed.id, profileConfigPatch);
+      }
+
+      return createModuleInstance(state, 'feed', {
+        mode: 'dock',
+        config: profileConfigPatch,
+      });
+    });
+  }, [mutateWorkspace]);
+
+  useEffect(() => {
+    const unlisten = listenSearchAllCommand((command) => {
+      if (command.type === 'add-module') {
+        createModule(command.moduleType, {
+          mode: command.mode,
+        });
+        return;
+      }
+
+      if (command.type === 'open-feed-profile') {
+        openFeedProfileFromSearch(command.profile);
+      }
+    });
+
+    return unlisten;
+  }, [createModule, openFeedProfileFromSearch]);
+
   const removeInstance = useCallback(
     (instanceId: string) => {
       mutateWorkspace((state) => removeModuleInstance(state, instanceId));
@@ -476,10 +542,10 @@ export default function GameHub() {
     setHydrated(true);
 
     void (async () => {
-      await clearPersistedWorkspace();
-      await persistWorkspace(nextWorkspace);
+      await clearPersistedWorkspace(userId);
+      await persistWorkspace(userId, nextWorkspace);
     })();
-  }, []);
+  }, [userId]);
 
   const activeTarget = useMemo(() => {
     if (!workspace || !contextMenu?.targetId) {
@@ -529,6 +595,19 @@ export default function GameHub() {
             submenu: navSubmenu,
           },
         ],
+      },
+      {
+        id: 'account-edit-profile',
+        label: 'Editar perfil',
+        onSelect: onEditProfile,
+      },
+      {
+        id: 'account-sign-out',
+        label: 'Sair',
+        danger: true,
+        onSelect: () => {
+          void onSignOut();
+        },
       },
     ];
 
@@ -582,6 +661,8 @@ export default function GameHub() {
     createControlsInsideNav,
     removeControlsFromNav,
     resetWorkspaceLayout,
+    onEditProfile,
+    onSignOut,
     tauriRuntime,
   ]);
 

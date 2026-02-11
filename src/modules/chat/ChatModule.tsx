@@ -1,62 +1,83 @@
 ﻿import { useState } from 'react';
-import type { ModuleComponentProps } from '../types';
+import ChatHome from './components/ChatHome';
+import ChatProfile from './components/ChatProfile';
 import styles from './ChatModule.module.css';
 
-const FALLBACK_MESSAGES = [
-  'Squad online em 5 minutos.',
-  'Atualizando patch notes da comunidade.',
-  'Novo evento ativo no servidor principal.',
-];
-
-function readMessages(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return FALLBACK_MESSAGES;
-  }
-
-  const list = value.filter((item): item is string => typeof item === 'string');
-  return list.length > 0 ? list : FALLBACK_MESSAGES;
+interface Message {
+  id: string;
+  text: string;
+  timestamp: Date;
+  sender: 'user' | 'other';
 }
 
-export function ChatModule({ instance, onConfigChange }: ModuleComponentProps) {
-  const [draft, setDraft] = useState('');
-  const messages = readMessages(instance.config.messages);
+export function ChatModule() {
+  const [currentView, setCurrentView] = useState<'home' | 'chat'>('home');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [selectedUser, setSelectedUser] = useState<{ name: string; avatar?: string } | null>(null);
 
-  const sendMessage = () => {
-    const value = draft.trim();
-    if (!value) {
-      return;
-    }
+  const handleSendMessage = (text: string) => {
+    const newMessage: Message = {
+      id: Date.now().toString(),
+      text,
+      timestamp: new Date(),
+      sender: 'user'
+    };
 
-    onConfigChange({
-      messages: [...messages, value].slice(-8),
-    });
-    setDraft('');
+    setMessages(prev => [...prev, newMessage]);
+
+    // Simulação de resposta após 1 segundo
+    setTimeout(() => {
+      const response: Message = {
+        id: (Date.now() + 1).toString(),
+        text: `Recebi sua mensagem: "${text}"`,
+        timestamp: new Date(),
+        sender: 'other'
+      };
+      setMessages(prev => [...prev, response]);
+    }, 1000);
   };
+
+  const handleSelectUser = (user: { name: string; avatar?: string }) => {
+    setSelectedUser(user);
+    setCurrentView('chat');
+    setMessages([]); // Limpa mensagens ao trocar de usuário
+  };
+
+  if (currentView === 'home') {
+    return (
+      <div className={styles.chatModule}>
+        <ChatHome onSelectUser={handleSelectUser} />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.chatModule}>
-      <div className={styles.messages}>
-        {messages.map((message, index) => (
-          <div key={`${instance.id}-msg-${index}`} className={styles.messageBubble}>
-            {message}
-          </div>
-        ))}
-      </div>
-      <div className={styles.composer}>
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              sendMessage();
-            }
-          }}
-          placeholder="Enviar mensagem"
-          className={styles.input}
+      <div className={styles.chatContainer}>
+        <div className={styles.messagesContainer}>
+          {messages.map((message) => (
+            <div
+              key={message.id}
+              className={`${styles.message} ${styles[message.sender]}`}
+            >
+              <div className={styles.messageContent}>
+                {message.text}
+              </div>
+              <div className={styles.messageTime}>
+                {message.timestamp.toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <ChatProfile
+          userName={selectedUser?.name}
+          userAvatar={selectedUser?.avatar}
+          onSendMessage={handleSendMessage}
         />
-        <button type="button" onClick={sendMessage} className={styles.sendButton}>
-          Enviar
-        </button>
       </div>
     </div>
   );

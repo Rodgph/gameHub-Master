@@ -32,8 +32,7 @@ export default function ModuleFrame({
     >
       {isWidget ? (
         <header
-          className={clsx(styles.header, 'widget-drag-handle')}
-          data-tauri-drag-region="true"
+          className={styles.header}
         >
           <div className={styles.titleWrap}>
             <span className={styles.typeTag}>{moduleType}</span>

@@ -7,6 +7,12 @@ import type { ModuleComponentProps } from '../types';
 import styles from './BrowserModule.module.css';
 
 type BrowserPanel = 'downloads' | 'config' | null;
+type DockPosition = 'top' | 'bottom' | 'left' | 'right';
+
+interface UndockPosition {
+  x: number;
+  y: number;
+}
 
 interface BrowserState {
   history: string[];
@@ -14,8 +20,8 @@ interface BrowserState {
   homeUrl: string;
   panel: BrowserPanel;
   isDocked: boolean;
-  dockPosition?: 'top' | 'bottom' | 'left' | 'right';
-  undockPosition?: any;
+  dockPosition: DockPosition;
+  undockPosition: UndockPosition | null;
 }
 
 const DEFAULT_HOME_URL = 'https://www.google.com';
@@ -74,6 +80,33 @@ function readPanel(value: unknown): BrowserPanel {
   return null;
 }
 
+function readDockPosition(value: unknown): DockPosition {
+  if (value === 'top' || value === 'bottom' || value === 'left' || value === 'right') {
+    return value;
+  }
+
+  return 'top';
+}
+
+function readUndockPosition(value: unknown): UndockPosition | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.x !== 'number' || !Number.isFinite(candidate.x)) {
+    return null;
+  }
+  if (typeof candidate.y !== 'number' || !Number.isFinite(candidate.y)) {
+    return null;
+  }
+
+  return {
+    x: Math.round(candidate.x),
+    y: Math.round(candidate.y),
+  };
+}
+
 function createInitialState(config: Record<string, unknown>): BrowserState {
   const homeUrl = normalizeUrl(typeof config.homeUrl === 'string' ? config.homeUrl : DEFAULT_HOME_URL);
   const activeUrl = normalizeUrl(typeof config.url === 'string' ? config.url : homeUrl);
@@ -93,8 +126,8 @@ function createInitialState(config: Record<string, unknown>): BrowserState {
     homeUrl,
     panel: readPanel(config.browserPanel),
     isDocked: typeof config.isDocked === 'boolean' ? config.isDocked : true,
-    dockPosition: (['top', 'bottom', 'left', 'right'] as const).includes(config.dockPosition as any) ? config.dockPosition as 'top' | 'bottom' | 'left' | 'right' : 'top',
-    undockPosition: config.undockPosition || null,
+    dockPosition: readDockPosition(config.dockPosition),
+    undockPosition: readUndockPosition(config.undockPosition),
   };
 }
 

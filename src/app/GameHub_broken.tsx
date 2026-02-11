@@ -85,6 +85,7 @@ function useViewportSize() {
 }
 
 export default function GameHub() {
+  const workspaceUserId = 'legacy';
   const tauriRuntime = isTauriRuntime();
   const viewport = useViewportSize();
   const dockRef = useRef<HTMLDivElement | null>(null);
@@ -114,7 +115,7 @@ export default function GameHub() {
 
     const hydrate = async () => {
       try {
-        const persisted = await loadPersistedWorkspace();
+        const persisted = await loadPersistedWorkspace(workspaceUserId);
         const hydratedState = hydrateWorkspaceState(persisted) ?? createDefaultWorkspace();
         if (!cancelled) {
           setWorkspace(hydratedState);
@@ -143,8 +144,8 @@ export default function GameHub() {
       return;
     }
 
-    void persistWorkspace(workspace);
-  }, [workspace, hydrated]);
+    void persistWorkspace(workspaceUserId, workspace);
+  }, [workspace, hydrated, workspaceUserId]);
 
   useEffect(() => {
     if (!tauriRuntime) {
@@ -527,8 +528,8 @@ const resetWorkspaceLayout = useCallback(() => {
   setHydrated(true);
 
   void (async () => {
-    await clearPersistedWorkspace();
-    await persistWorkspace(nextWorkspace);
+    await clearPersistedWorkspace(workspaceUserId);
+    await persistWorkspace(workspaceUserId, nextWorkspace);
   })();
 }, []);
 

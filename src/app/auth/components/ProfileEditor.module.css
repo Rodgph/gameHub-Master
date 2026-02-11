@@ -1,0 +1,25 @@
+﻿.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(2, 5, 10, 0.68);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.modal > form,
+.modal :global(form) {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  border: 1px solid rgba(126, 166, 218, 0.35);
+  border-radius: 16px;
+  background: rgba(12, 20, 38, 0.96);
+  padding: 16px;
+}
+
+.setupBlock {
+  width: 100%;
+}
+

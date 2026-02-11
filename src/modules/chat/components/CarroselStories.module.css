@@ -1,0 +1,110 @@
+.carroselStories {
+  height: 93px;
+  left: 10px;
+  position: relative;
+  top: 50px;
+  width: 440px;
+}
+
+.carroselStories .storie {
+  background-color: #0b0b0b;
+  border-radius: 20px;
+  height: 86.02%;
+  left: 68.18%;
+  position: absolute;
+  top: 0;
+  width: 14.77%;
+}
+
+.carroselStories .div {
+  background-color: #0b0b0b;
+  border-radius: 20px;
+  height: 86.02%;
+  left: 34.09%;
+  position: absolute;
+  top: 0;
+  width: 14.77%;
+}
+
+.carroselStories .storie2 {
+  background-color: #0b0b0b;
+  border-radius: 20px;
+  height: 86.02%;
+  left: 85.23%;
+  position: absolute;
+  top: 0;
+  width: 14.77%;
+}
+
+.carroselStories .storie3 {
+  background-color: #0b0b0b;
+  border-radius: 20px;
+  height: 86.02%;
+  left: 51.14%;
+  position: absolute;
+  top: 0;
+  width: 14.77%;
+}
+
+.carroselStories .storie4 {
+  background-color: #0b0b0b;
+  border-radius: 20px;
+  height: 86.02%;
+  left: 17.05%;
+  position: absolute;
+  top: 0;
+  width: 14.77%;
+}
+
+.carroselStories .scroll {
+  background-color: #7a7a7a;
+  border-radius: 100px;
+  display: flex;
+  height: 3.23%;
+  left: 0;
+  position: absolute;
+  top: 96.77%;
+  width: 86.36%;
+}
+
+.carroselStories .trackIn {
+  background-color: #ffffff;
+  border-radius: 100px;
+  flex: 1;
+  width: 145px;
+}
+
+.carroselStories .storie5 {
+  height: 86.02%;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 15.23%;
+}
+
+.carroselStories .image {
+  height: 100%;
+  left: 0;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  width: 97.01%;
+}
+
+.carroselStories .textWrapper {
+  align-items: center;
+  color: #888888;
+  display: flex;
+  font-family: "Poppins-Bold", Helvetica;
+  font-size: 10px;
+  font-weight: 700;
+  height: 21px;
+  justify-content: center;
+  left: 0;
+  letter-spacing: 0;
+  line-height: normal;
+  position: absolute;
+  text-align: center;
+  top: 29px;
+  width: 65px;
+}

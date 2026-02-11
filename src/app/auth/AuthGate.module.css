@@ -1,0 +1,69 @@
+﻿.authRoot {
+  min-height: 100%;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: transparent;
+}
+
+.authCard {
+  width: min(430px, 100%);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.95);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+  padding: 10px;
+  display: grid;
+  gap: 14px;
+}
+
+.authCardWide {
+  width: min(760px, 100%);
+  border: 1px solid rgba(129, 165, 214, 0.34);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.75);
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #f3f7ff;
+}
+
+.subtitle {
+  margin: 0;
+  color: #b6c7e6;
+  font-size: 0.92rem;
+}
+
+.tabRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tab,
+.tabActive {
+  border: 1px solid rgba(117, 160, 216, 0.34);
+  border-radius: 10px;
+  height: 36px;
+  color: #d7e6ff;
+  background: rgba(18, 30, 54, 0.74);
+  cursor: pointer;
+}
+
+.tabActive {
+  border-color: rgba(141, 194, 255, 0.9);
+  background: rgba(0, 0, 0, 0.95);
+}
+
+.error {
+  margin: 0;
+  color: #ff8f8f;
+  font-size: 0.9rem;
+}
+

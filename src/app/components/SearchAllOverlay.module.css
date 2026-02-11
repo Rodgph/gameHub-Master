@@ -1,0 +1,136 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 76px 18px 24px;
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(7px);
+}
+
+.panel {
+  width: min(840px, 100%);
+  max-height: min(82vh, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #0b0b0b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.62);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f6f7fb;
+}
+
+.shortcut {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #9ca3af;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: #0b0b0b;
+  color: #f5f8ff;
+  padding: 14px 16px;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.input:focus {
+  border-color: rgba(99, 102, 241, 0.7);
+}
+
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+
+.result,
+.resultActive {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: #e5e7eb;
+  text-align: left;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.result:hover,
+.result:focus-visible,
+.resultActive {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(99, 102, 241, 0.38);
+}
+
+.result:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.resultTitle {
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.resultSubtitle {
+  font-size: 0.82rem;
+  color: #9ca3af;
+}
+
+.empty {
+  padding: 14px 12px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: #9ca3af;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+@media (max-width: 760px) {
+  .overlay {
+    padding: 16px;
+    align-items: center;
+  }
+
+  .panel {
+    max-height: 90vh;
+    padding: 14px;
+  }
+
+  .shortcut {
+    display: none;
+  }
+}
+

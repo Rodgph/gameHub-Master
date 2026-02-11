@@ -239,12 +239,10 @@ export default function WidgetShell() {
 
   useEffect(() => {
     if (instance && instance.type === 'chat' && !magicCycleExecuted) {
-      setIsPinned(true); // Chat começa automaticamente pinned
-      console.log('[WidgetShell] Chat detectado, definindo como pinned automaticamente');
-
-      // Ciclo mágico para habilitar resize sem decorations (apenas uma vez)
       const enableResizeWithoutDecorations = async () => {
         try {
+          setIsPinned(true); // Chat começa automaticamente pinned
+          console.log('[WidgetShell] Chat detectado, definindo como pinned automaticamente');
           console.log('[WidgetShell] Iniciando ciclo mágico (única vez)...');
           setMagicCycleExecuted(true); // Marca como executado
 
@@ -264,7 +262,6 @@ export default function WidgetShell() {
         }
       };
 
-      // Executa o ciclo quase imediatamente (20ms)
       setTimeout(enableResizeWithoutDecorations, 20);
     }
   }, [instance, currentWindow, magicCycleExecuted]);

@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "core:default",
+    "core:path:default",
     "core:webview:allow-create-webview",
     "core:webview:allow-create-webview-window",
     "core:webview:allow-get-all-webviews",
@@ -35,6 +36,8 @@
     "core:window:allow-set-skip-taskbar",
     "core:window:allow-start-dragging",
     "core:window:allow-start-resize-dragging",
-    "store:default"
+    "store:default",
+    "dialog:default",
+    "fs:default"
   ]
 }

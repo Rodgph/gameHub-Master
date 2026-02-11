@@ -2,6 +2,26 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Windows drag and drop (Tauri)
+
+- Run the app without Administrator elevation. On Windows, Explorer -> elevated app drag and drop can be blocked by UIPI.
+- This project uses Tauri v2, so `src-tauri/tauri.conf.json` must keep `app.windows[].dragDropEnabled: true`.
+
+## Auth + Profile (Supabase)
+
+1. Copy `.env.example` to `.env` and fill:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_AUTH_MODE` (`required` or `disabled`)
+
+2. Run the SQL migration in Supabase:
+- `supabase/migrations/20260210190000_auth_profile.sql`
+
+3. Required backend objects created by migration:
+- `public.profiles` table with RLS
+- `avatars` bucket with storage policies
+- triggers for profile bootstrap/update timestamps
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh

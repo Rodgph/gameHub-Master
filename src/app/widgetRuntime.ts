@@ -21,11 +21,7 @@ export function getWidgetInstanceIdFromSearch(search: string): string | null {
 }
 
 export function isWidgetViewFromSearch(search: string): boolean {
-  console.log('[widgetRuntime] isWidgetViewFromSearch - search:', search);
   const params = new URLSearchParams(search);
   const view = params.get('view');
-  console.log('[widgetRuntime] view param:', view);
-  const result = view === 'widget';
-  console.log('[widgetRuntime] result:', result);
-  return result;
+  return view === 'widget';
 }

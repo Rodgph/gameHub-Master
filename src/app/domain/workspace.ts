@@ -227,6 +227,7 @@ export function createDefaultWorkspace(): WorkspaceState {
   let state = createEmptyWorkspace();
 
   state = createModuleInstance(state, 'chat', { mode: 'dock' });
+  state = createModuleInstance(state, 'favorite', { mode: 'dock' });
   state = createModuleInstance(state, 'videos', {
     mode: 'widget',
     config: { activeVideo: 'Daily highlights' },

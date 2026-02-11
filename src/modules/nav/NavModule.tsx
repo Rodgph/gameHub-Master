@@ -1,4 +1,3 @@
-import { useDraggable } from '@dnd-kit/core';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createPortal } from 'react-dom';
@@ -6,11 +5,9 @@ import type { DragEvent as ReactDragEvent, JSX, PointerEvent as ReactPointerEven
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   beginNavCompactDrag,
-  createNavCompactDraggableId,
   endNavCompactDrag,
   NAV_COMPACT_DRAG_MIME,
   NAV_COMPACT_DRAG_TEXT_MIME,
-  type NavCompactDraggableData,
   serializeNavCompactDragPayload,
   serializeNavCompactDragTextPayload,
 } from '../../app/domain/navCompactDrag';
@@ -327,20 +324,8 @@ function CompactNavIndicator({
   onHeightCommit,
   setIndicatorRef,
 }: CompactNavItemProps) {
-  const dragData: NavCompactDraggableData = {
-    kind: 'nav-compact',
-    navInstanceId,
-    compactInstanceId: entry.instanceId,
-    title: entry.title,
-    shortLabel: entry.shortLabel,
-  };
-
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: createNavCompactDraggableId(navInstanceId, entry.instanceId),
-    data: dragData,
-    disabled: !draggable,
-  });
-
+  const [isDragging, setIsDragging] = useState(false);
+  const nativeDragActiveRef = useRef(false);
   const [draftHeight, setDraftHeight] = useState<number | null>(null);
   const resizeSessionRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [draftWidth, setDraftWidth] = useState<number | null>(null);
@@ -353,9 +338,25 @@ function CompactNavIndicator({
 
   const setRefs = useCallback((node: HTMLDivElement | null) => {
     indicatorNodeRef.current = node;
-    setNodeRef(node);
     setIndicatorRef(entry.instanceId, node);
-  }, [entry.instanceId, setIndicatorRef, setNodeRef]);
+  }, [entry.instanceId, setIndicatorRef]);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggable || event.button !== 0) {
+      return;
+    }
+
+    beginNavCompactDrag({
+      navInstanceId,
+      compactInstanceId: entry.instanceId,
+    });
+  };
+
+  const handlePointerEnd = () => {
+    if (!nativeDragActiveRef.current) {
+      endNavCompactDrag();
+    }
+  };
 
   const handleNativeDragStart = (event: ReactDragEvent<HTMLDivElement>) => {
     if (!draggable) {
@@ -367,6 +368,10 @@ function CompactNavIndicator({
       compactInstanceId: entry.instanceId,
     };
 
+    nativeDragActiveRef.current = true;
+    setIsDragging(true);
+    event.stopPropagation();
+    document.body.classList.add('nav-compact-native-drag');
     beginNavCompactDrag(payload);
     event.dataTransfer.effectAllowed = 'move';
     const serializedPayload = serializeNavCompactDragPayload(payload);
@@ -376,6 +381,9 @@ function CompactNavIndicator({
   };
 
   const handleNativeDragEnd = () => {
+    nativeDragActiveRef.current = false;
+    setIsDragging(false);
+    document.body.classList.remove('nav-compact-native-drag');
     endNavCompactDrag();
   };
 
@@ -511,6 +519,9 @@ function CompactNavIndicator({
       aria-label={entry.title}
       data-nav-compact-drag="true"
       draggable={draggable}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
       onDragStart={handleNativeDragStart}
       onDragEnd={handleNativeDragEnd}
       onClick={() => onActivate(entry.instanceId)}
@@ -518,8 +529,6 @@ function CompactNavIndicator({
         minHeight: `${COMPACT_INDICATOR_MIN_HEIGHT}px`,
         height: `${indicatorHeight}px`,
       }}
-      {...attributes}
-      {...listeners}
     >
       <span className={styles.compactItemLabel}>{entry.shortLabel}</span>
       {showCompactWidthHandle ? (
@@ -560,24 +569,29 @@ function CompactControlsIndicator({
   onClose,
   setIndicatorRef,
 }: CompactControlsIndicatorProps) {
-  const dragData: NavCompactDraggableData = {
-    kind: 'nav-compact',
-    navInstanceId,
-    compactInstanceId: entry.instanceId,
-    title: entry.title,
-    shortLabel: entry.shortLabel,
-  };
-
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: createNavCompactDraggableId(navInstanceId, entry.instanceId),
-    data: dragData,
-    disabled: !draggable,
-  });
+  const [isDragging, setIsDragging] = useState(false);
+  const nativeDragActiveRef = useRef(false);
 
   const setRefs = useCallback((node: HTMLDivElement | null) => {
-    setNodeRef(node);
     setIndicatorRef(entry.instanceId, node);
-  }, [entry.instanceId, setIndicatorRef, setNodeRef]);
+  }, [entry.instanceId, setIndicatorRef]);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggable || event.button !== 0) {
+      return;
+    }
+
+    beginNavCompactDrag({
+      navInstanceId,
+      compactInstanceId: entry.instanceId,
+    });
+  };
+
+  const handlePointerEnd = () => {
+    if (!nativeDragActiveRef.current) {
+      endNavCompactDrag();
+    }
+  };
 
   const handleNativeDragStart = (event: ReactDragEvent<HTMLDivElement>) => {
     if (!draggable) {
@@ -589,6 +603,10 @@ function CompactControlsIndicator({
       compactInstanceId: entry.instanceId,
     };
 
+    nativeDragActiveRef.current = true;
+    setIsDragging(true);
+    event.stopPropagation();
+    document.body.classList.add('nav-compact-native-drag');
     beginNavCompactDrag(payload);
     event.dataTransfer.effectAllowed = 'move';
     const serializedPayload = serializeNavCompactDragPayload(payload);
@@ -598,6 +616,9 @@ function CompactControlsIndicator({
   };
 
   const handleNativeDragEnd = () => {
+    nativeDragActiveRef.current = false;
+    setIsDragging(false);
+    document.body.classList.remove('nav-compact-native-drag');
     endNavCompactDrag();
   };
 
@@ -609,11 +630,12 @@ function CompactControlsIndicator({
       aria-label={`Controles do app: ${entry.title}`}
       data-nav-compact-drag="true"
       draggable={draggable}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
       onDragStart={handleNativeDragStart}
       onDragEnd={handleNativeDragEnd}
       onClick={() => onActivate(entry.instanceId)}
-      {...attributes}
-      {...listeners}
     >
       <button
         type="button"
@@ -881,6 +903,10 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
     return compactEntries[0]?.instanceId ?? null;
   }, [compactEntries, configActiveCompactId]);
 
+  useEffect(() => () => {
+    document.body.classList.remove('nav-compact-native-drag');
+  }, []);
+
   const refreshAnchors = useCallback(() => {
     const nextRectMap: Record<string, DOMRect> = {};
     compactEntries.forEach((entry) => {
@@ -1044,7 +1070,7 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
 
   return (
     <div className={styles.navModule}>
-      <nav className={styles.navList} ref={navListRef}>
+      <nav className={styles.navList} ref={navListRef} data-nav-no-module-drag="true">
         <NavEssentials items={essentials} />
 
         {compactEntries.map((entry) => (
@@ -1089,24 +1115,24 @@ export function NavModule({ instance, mode, onConfigChange }: ModuleComponentPro
         ? compactEntries
           .filter((entry) => entry.moduleType !== 'controls' && entry.instanceId === activeCompactId)
           .map((entry) => {
-          const anchorRect = anchorRectMap[entry.instanceId];
-          if (!anchorRect) {
-            return null;
-          }
+            const anchorRect = anchorRectMap[entry.instanceId];
+            if (!anchorRect) {
+              return null;
+            }
 
-          return (
-            <CompactPreviewOverlay
-              key={`preview-${entry.instanceId}`}
-              entry={entry}
-              anchorRect={anchorRect}
-              navViewportRect={navViewportRect}
-              width={compactWidthDrafts[entry.instanceId] ?? compactWidths[entry.instanceId] ?? COMPACT_PREVIEW_INITIAL_WIDTH}
-              moduleConfig={compactModuleConfigs[entry.instanceId] ?? {}}
-              onModuleConfigChange={handleCompactPreviewConfigChange}
-              onWidthCommit={handleCompactWidthCommit}
-            />
-          );
-        })
+            return (
+              <CompactPreviewOverlay
+                key={`preview-${entry.instanceId}`}
+                entry={entry}
+                anchorRect={anchorRect}
+                navViewportRect={navViewportRect}
+                width={compactWidthDrafts[entry.instanceId] ?? compactWidths[entry.instanceId] ?? COMPACT_PREVIEW_INITIAL_WIDTH}
+                moduleConfig={compactModuleConfigs[entry.instanceId] ?? {}}
+                onModuleConfigChange={handleCompactPreviewConfigChange}
+                onWidthCommit={handleCompactWidthCommit}
+              />
+            );
+          })
         : null}
     </div>
   );
